@@ -46,6 +46,8 @@ export function BusinessActions({ place, summary, pending, onStatus, onEdit }: {
 }
 
 const weekdays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const hours = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
+const minutes = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0"));
 const monthLabel = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" });
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -94,7 +96,8 @@ export function FollowEditor({ editor, onClose, onSaved }: { editor: Editor; onC
   const existing = editor.kind === "meeting" ? editor.meeting : undefined;
   const id = useRef<string | undefined>(existing?.id);
   const [date, setDate] = useState(existing?.date ?? dateInTurkey());
-  const [time, setTime] = useState(existing?.time ?? "");
+  const [hour, setHour] = useState(existing?.time.slice(0, 2) ?? "");
+  const [minute, setMinute] = useState(existing?.time.slice(3) ?? "00");
   const [body, setBody] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -109,7 +112,7 @@ export function FollowEditor({ editor, onClose, onSaved }: { editor: Editor; onC
     try {
       id.current ??= crypto.randomUUID();
       const fields = { id: id.current, placeId: editor.place.placeId };
-      await saveFollow(isNote ? { ...fields, action: "note", body } : { ...fields, action: "meeting", date, time });
+      await saveFollow(isNote ? { ...fields, action: "note", body } : { ...fields, action: "meeting", date, time: `${hour}:${minute}` });
       onSaved();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Kayıt tamamlanamadı.");
@@ -131,10 +134,23 @@ export function FollowEditor({ editor, onClose, onSaved }: { editor: Editor; onC
         ) : (
           <div className="meeting-fields">
             <MeetingCalendar value={date} onChange={setDate} />
-            <div className="meeting-time">
-              <label className="follow-field">Toplantı saati <input type="time" value={time} required onChange={(event) => setTime(event.target.value)} /></label>
+            <fieldset className="meeting-time">
+              <legend>Toplantı saati</legend>
+              <div className="time-selects">
+                <label className="follow-field">Saat
+                  <select required value={hour} onChange={(event) => setHour(event.target.value)}>
+                    <option value="">Seçin</option>
+                    {hours.map((value) => <option key={value}>{value}</option>)}
+                  </select>
+                </label>
+                <label className="follow-field">Dakika
+                  <select required value={minute} onChange={(event) => setMinute(event.target.value)}>
+                    {minutes.map((value) => <option key={value}>{value}</option>)}
+                  </select>
+                </label>
+              </div>
               <small>Türkiye saati</small>
-            </div>
+            </fieldset>
           </div>
         )}
         {error && <div className="search-error" role="alert">{error}</div>}

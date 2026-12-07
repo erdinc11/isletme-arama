@@ -419,12 +419,12 @@ button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline
 .dialog .editor-place { color:#b9df9c; margin-top:6px; }
 .follow-form { margin-top:17px; }
 .follow-field { display:flex; flex-direction:column; gap:7px; color:#ecf4ea; font-size:.86rem; font-weight:620; min-width:0; }
-.follow-field :is(input,textarea) {
+.follow-field :is(input,textarea,select) {
   width:100%; min-width:0; padding:9px 11px; font:inherit; font-weight:450; color:var(--text);
   background:var(--panel-dark); border:1px solid #405143; border-radius:7px;
 }
 .follow-field textarea { resize:vertical; line-height:1.5; }
-.follow-field :is(input,textarea):focus { outline:2px solid #b1df7f; outline-offset:1px; }
+.follow-field :is(input,textarea,select):focus { outline:2px solid #b1df7f; outline-offset:1px; }
 .follow-form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:18px; }
 .follow-form .search-error { margin:10px 0 0; }
 .meeting-fields { display:grid; grid-template-columns:minmax(0, 1fr) minmax(110px,.52fr); gap:15px; align-items:start; }
@@ -442,7 +442,11 @@ button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline
 .calendar-days button[aria-current="date"] { border-color:#60805d; }
 .calendar-days button[aria-pressed="true"] { border-color:#d9ffa3; background:var(--accent); color:var(--accent-ink); font-weight:750; }
 .meeting-calendar .follow-field { margin-top:9px; }
-.meeting-time { border:1px solid #344437; border-radius:10px; padding:12px; background:#161e18; }
+.meeting-time { min-width:0; margin:0; border:1px solid #344437; border-radius:10px; padding:12px; background:#161e18; }
+.meeting-time legend { padding:0 5px; color:#ecf4ea; font-size:.88rem; font-weight:670; }
+.time-selects { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.time-selects .follow-field { font-size:.75rem; }
+.time-selects select { padding:7px 4px; min-height:35px; font-variant-numeric:tabular-nums; }
 .meeting-time small { display:block; margin-top:8px; color:var(--muted); font-size:.73rem; }
 
 .follow-view { min-height:52vh; }
