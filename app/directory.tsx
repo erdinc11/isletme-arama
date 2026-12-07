@@ -3,14 +3,18 @@
 import {
   ArrowUpRight, Building2, CarFront, ChevronDown, ChevronRight, CircleHelp, Coffee, Database, Globe2, Hotel,
   LayoutGrid, ListFilter, LoaderCircle, Map as MapIcon, MapPin, Menu, Phone, Search, Sofa, Star, Store, Utensils,
+  CalendarDays, NotebookPen,
   Wrench, X, Cross, Clock3, ExternalLink, Compass,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   domain, emptyScope, mapsEmbed, mapsSearch, provinces, regionCounts, regions,
   scopeLabel, type Business, type Scope, type Search as SearchInput,
 } from "../lib/directory";
 import TurkeyMap from "./turkey-map";
+import Modal from "./modal";
+import { BusinessActions, FollowEditor, FollowList, followRequest, saveFollow, type Editor } from "./follow-up";
+import type { FollowStatus, FollowSummary, FollowView, PlaceLabel } from "../lib/follow-up";
 
 const shortcuts = [
   { text: "Kafeler", icon: Coffee }, { text: "Restoranlar", icon: Utensils },
@@ -21,6 +25,7 @@ const number = new Intl.NumberFormat("tr-TR");
 const ratingNumber = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 type GroupField = "none" | keyof Scope;
 type Mode = "checking" | "map" | "live";
+type DirectoryView = "search" | "regions" | FollowView;
 
 function businessIcon(category: string) {
   const key = category.toLocaleLowerCase("tr");
@@ -31,24 +36,6 @@ function businessIcon(category: string) {
   if (key.includes("oto")) return { Icon: Wrench, tone: "blue" };
   if (key.includes("mobilya")) return { Icon: Sofa, tone: "orange" };
   return { Icon: Store, tone: "green" };
-}
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-  return (
-    <dialog ref={dialog} className="dialog" aria-labelledby="modal-title" onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="dialog-inner">
-        <div className="dialog-heading"><h2 id="modal-title">{title}</h2><button autoFocus type="button" className="icon-button" aria-label="Kapat" onClick={onClose}><X size={19} /></button></div>
-        {children}
-      </div>
-    </dialog>
-  );
 }
 
 function Attribution({ list = [] }: { list?: Business["attributions"] }) {
@@ -124,12 +111,20 @@ export default function Directory() {
   const [detail, setDetail] = useState<Business>();
   const [info, setInfo] = useState<"source" | "privacy" | null>(null);
   const [menu, setMenu] = useState(false);
-  const [nav, setNav] = useState("search");
+  const [nav, setNav] = useState<DirectoryView>("search");
+  const [editor, setEditor] = useState<Editor>();
+  const [followRevision, setFollowRevision] = useState(0);
+  const [summary, setSummary] = useState(new Map<string, FollowSummary>());
+  const [savingStatuses, setSavingStatuses] = useState(new Set<string>());
+  const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
+  const summaryRequest = useRef(0);
+  const knownPlaces = useRef(new Map<string, PlaceLabel>());
   const input = useRef<HTMLInputElement>(null);
   const regionSelect = useRef<HTMLSelectElement>(null);
   const results = useRef<HTMLElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const busy = mode === "checking" || buttonBusy;
+  const followView = nav === "notes" || nav === "meetings" ? nav : null;
   const currentProvince = provinces.find(({ name }) => name === scope.province);
   const availableProvinces = provinces.filter((item) => !scope.region || item.region === scope.region);
 
@@ -143,6 +138,60 @@ export default function Directory() {
       .finally(() => clearTimeout(timeout));
     return () => { controller.abort("cleanup"); activeRequest.current?.abort(); };
   }, []);
+
+  const refreshSummary = useCallback(async () => {
+    const read = ++summaryRequest.current;
+    try {
+      const { entries } = await followRequest<{ entries: FollowSummary[] }>();
+      if (read === summaryRequest.current) setSummary(new Map(entries.map((entry) => [entry.placeId, entry])));
+    } catch {
+      // A failed summary read does not prevent searching for businesses.
+    }
+  }, []);
+
+  useEffect(() => { void refreshSummary(); }, [refreshSummary]);
+
+  useEffect(() => {
+    if (!notice || notice.error) return;
+    const timer = setTimeout(() => setNotice(undefined), 3300);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function followChanged(text: string) {
+    setNotice({ text });
+    setFollowRevision((revision) => revision + 1);
+    void refreshSummary();
+  }
+
+  async function changeStatus(placeId: string, status: FollowStatus | null) {
+    if (savingStatuses.has(placeId)) return;
+    setSavingStatuses((previous) => new Set(previous).add(placeId));
+    try {
+      await saveFollow({ action: "status", placeId, status });
+      setSummary((previous) => {
+        const next = new Map(previous);
+        const entry = next.get(placeId) ?? { placeId, notes: 0, meetings: 0, status: null };
+        next.set(placeId, { ...entry, status });
+        return next;
+      });
+      followChanged(status === "rejected" ? "Reddetti olarak işaretlendi."
+        : status === "callback" ? "Tekrar Aranacak olarak işaretlendi." : "Takip durumu kaldırıldı.");
+    } catch (reason) {
+      setNotice({ text: reason instanceof Error ? reason.message : "Durum kaydedilemedi.", error: true });
+    } finally {
+      setSavingStatuses((previous) => {
+        const next = new Set(previous);
+        next.delete(placeId);
+        return next;
+      });
+    }
+  }
+
+  function openFollowView(view: FollowView) {
+    setNav(view);
+    setMenu(false);
+    window.scrollTo(0, 0);
+  }
 
   function changeScope(next: Scope) {
     setScope(next);
@@ -189,6 +238,7 @@ export default function Directory() {
       if (!response.ok || !Array.isArray(payload.businesses)) throw new Error(payload.error || "İşletme araması tamamlanamadı.");
       const incoming = payload.businesses;
       if (controller.signal.aborted) return;
+      for (const { id, name, maps } of incoming) knownPlaces.current.set(id, { placeId: id, name, maps });
       setBusinesses((previous) => {
         const all = [...(pageToken ? previous : []), ...incoming];
         return [...new Map(all.map((business) => [business.id, business])).values()];
@@ -227,8 +277,10 @@ export default function Directory() {
   function focusSearch(target: "search" | "regions") {
     setNav(target);
     setMenu(false);
-    if (target === "search") input.current?.focus();
-    else regionSelect.current?.focus();
+    requestAnimationFrame(() => {
+      if (target === "search") input.current?.focus();
+      else regionSelect.current?.focus();
+    });
   }
 
   const rows = businesses;
@@ -258,6 +310,8 @@ export default function Directory() {
           <nav className="main-nav">
             <button type="button" className={nav === "search" ? "active" : ""} onClick={() => focusSearch("search")}><Search size={18} /> İşletme ara</button>
             <button type="button" className={nav === "regions" ? "active" : ""} onClick={() => focusSearch("regions")}><MapIcon size={18} /> Bölgelere göre</button>
+            <button type="button" className={nav === "notes" ? "active" : ""} aria-current={nav === "notes" ? "page" : undefined} onClick={() => openFollowView("notes")}><NotebookPen size={18} /> Notlarım</button>
+            <button type="button" className={nav === "meetings" ? "active" : ""} aria-current={nav === "meetings" ? "page" : undefined} onClick={() => openFollowView("meetings")}><CalendarDays size={18} /> Toplantılar</button>
           </nav>
           <div className="side-divider" />
           <span className="nav-caption">COĞRAFİ BÖLGELER</span>
@@ -265,7 +319,7 @@ export default function Directory() {
             {regions.map((region) => (
               <button className={scope.region === region ? "is-current" : ""} type="button" key={region}
                 aria-pressed={scope.region === region}
-                onClick={() => { changeRegion(scope.region === region ? "" : region); setNav("regions"); }}>
+                onClick={() => { changeRegion(scope.region === region ? "" : region); focusSearch("regions"); }}>
                 <MapPin size={15} /><span>{region}</span><small>{regionCounts[region]}</small>
               </button>
             ))}
@@ -282,12 +336,15 @@ export default function Directory() {
           <div className="breadcrumbs">
             <button type="button" className="icon-button menu-button" aria-label={menu ? "Menüyü kapat" : "Menüyü aç"} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={21} /> : <Menu size={21} />}</button>
             <LayoutGrid size={17} className="breadcrumb-icon" />
-            <span>Rehber</span><ChevronRight size={13} /><strong>İşletme ara</strong>
+            <span>Rehber</span><ChevronRight size={13} /><strong>{nav === "notes" ? "Notlarım" : nav === "meetings" ? "Toplantılar" : "İşletme ara"}</strong>
           </div>
           {mode !== "checking" && <button type="button" className={`mode-tag ${mode}`} onClick={() => setInfo("source")}><i />{mode === "live" ? "Google Places araması" : "Google Haritalar"}</button>}
         </header>
 
         <main id="main" className="content">
+          {followView && <FollowList key={followView} view={followView} revision={followRevision} knownPlaces={knownPlaces.current}
+            onEdit={setEditor} onChanged={followChanged} onSearch={() => focusSearch("search")} />}
+          <div hidden={Boolean(followView)}>
           <section className="hero" aria-labelledby="hero-title">
             <div className="hero-text">
               <div className="hero-kicker"><Compass size={15} /> TÜRKİYE İŞLETME REHBERİ</div>
@@ -370,16 +427,16 @@ export default function Directory() {
               </div>
             ) : rows.length > 0 ? (
               <div className="results-card">
-                <table>
-                  <thead><tr><th scope="col">İşletme</th><th scope="col">Konum</th><th scope="col">Telefon</th><th scope="col">Web sitesi</th><th scope="col">Puan</th><th scope="col"><span className="sr-only">İşletme detayı</span></th></tr></thead>
+                <table className="business-table">
+                  <thead><tr><th scope="col">İşletme</th><th scope="col">Konum</th><th scope="col">Telefon</th><th scope="col">Web sitesi</th><th scope="col">Puan</th><th scope="col">Takip işlemleri</th><th scope="col"><span className="sr-only">İşletme detayı</span></th></tr></thead>
                   {groups.map(([label, records]) => (
                     <tbody key={label}>
-                      {label && <tr className="group-row"><th colSpan={6} scope="rowgroup"><MapPin size={14} /> {label} <span>{records.length} kayıt</span></th></tr>}
+                      {label && <tr className="group-row"><th colSpan={7} scope="rowgroup"><MapPin size={14} /> {label} <span>{records.length} kayıt</span></th></tr>}
                       {records.map((business) => {
                         const { Icon, tone } = businessIcon(business.category);
                         return (
                           <tr key={business.id}>
-                            <td><button className="business-name" type="button" onClick={() => setDetail(business)}>
+                            <td className="name-cell"><button className="business-name" type="button" onClick={() => setDetail(business)}>
                               <span className={`business-icon ${tone}`}><Icon size={19} /></span>
                               <span><strong>{business.name}</strong><small>{business.category}</small></span>
                             </button></td>
@@ -389,6 +446,8 @@ export default function Directory() {
                               ? <a href={business.website} target="_blank" rel="noreferrer"><Globe2 size={14} /> {domain(business.website)}</a>
                               : <span className="missing">Belirtilmemiş</span>}</td>
                             <td className="rating-cell">{business.rating !== undefined ? <span><Star size={15} /> {ratingNumber.format(business.rating)}</span> : <span className="missing">—</span>}</td>
+                            <td className="action-cell"><BusinessActions place={{ placeId: business.id, name: business.name, maps: business.maps }}
+                              summary={summary.get(business.id)} pending={savingStatuses.has(business.id)} onStatus={changeStatus} onEdit={setEditor} /></td>
                             <td className="open-cell"><button type="button" className="icon-button" aria-label={`${business.name} detayları`} onClick={() => setDetail(business)}><ArrowUpRight size={17} /></button></td>
                           </tr>
                         );
@@ -414,10 +473,17 @@ export default function Directory() {
               </div>
             )}
           </section>
+          </div>
           <footer className="footer"><span>İşletme Arama</span><button type="button" onClick={() => setInfo("source")}>Veri kaynakları</button><button type="button" onClick={() => setInfo("privacy")}>Gizlilik</button></footer>
         </main>
       </div>
 
+      {notice && <div className={`follow-toast${notice.error ? " is-error" : ""}`} role={notice.error ? "alert" : "status"}>
+        {notice.text}<button type="button" aria-label="Bildirimi kapat" onClick={() => setNotice(undefined)}><X size={17} /></button></div>}
+      {editor && <FollowEditor editor={editor} onClose={() => setEditor(undefined)} onSaved={() => {
+        followChanged(editor.kind === "note" ? "Not kaydedildi." : "Toplantı kaydedildi.");
+        setEditor(undefined);
+      }} />}
       {detail && <BusinessDetails business={detail} onClose={() => setDetail(undefined)} />}
       {info === "source" && (
         <Modal title="Veri kaynakları" onClose={() => setInfo(null)}>
@@ -429,7 +495,7 @@ export default function Directory() {
       )}
       {info === "privacy" && (
         <Modal title="Kullanım ve gizlilik" onClose={() => setInfo(null)}>
-          <p>Canlı aramada yazdığınız anahtar kelime ve seçtiğiniz konum, sonuçları almak için Google’a gönderilir. İşletme Arama, aramalarınızı veya Google’dan dönen işletme bilgilerini kalıcı olarak saklamaz.</p>
+          <p>Canlı aramada yazdığınız anahtar kelime ve seçtiğiniz konum, sonuçları almak için Google’a gönderilir. Aramalar ve Google’dan dönen işletme bilgileri kalıcı olarak saklanmaz. Takip durumlarınız, notlarınız ve toplantılarınız hesabınıza bağlı tutulur. Kayıtlar işletmenin Google yer kimliğiyle eşleştirilir.</p>
           <p><a href="https://policies.google.com/privacy?hl=tr" target="_blank" rel="noreferrer">Google Gizlilik Politikası</a> · <a href="https://policies.google.com/terms?hl=tr" target="_blank" rel="noreferrer">Google Hizmet Şartları</a> · <a href="https://www.google.com/intl/tr/help/terms_maps/" target="_blank" rel="noreferrer">Google Haritalar Ek Şartları</a></p>
         </Modal>
       )}
