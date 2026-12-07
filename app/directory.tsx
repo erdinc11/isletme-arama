@@ -1,26 +1,26 @@
 "use client";
 
 import {
-  ArrowUpRight, Building2, ChevronDown, ChevronRight, CircleHelp, Coffee, Database, Globe2, Hotel,
+  ArrowUpRight, Building2, CarFront, ChevronDown, ChevronRight, CircleHelp, Coffee, Database, Globe2, Hotel,
   LayoutGrid, ListFilter, LoaderCircle, Map as MapIcon, MapPin, Menu, Phone, Search, Sofa, Star, Store, Utensils,
   Wrench, X, Cross, Clock3, ExternalLink, Compass,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  demoBusinesses, domain, emptyScope, mapsSearch, provinces, regionCounts, regions,
-  scopeLabel, searchDemo, type Business, type Scope, type Search as SearchInput,
+  domain, emptyScope, mapsEmbed, mapsSearch, provinces, regionCounts, regions,
+  scopeLabel, type Business, type Scope, type Search as SearchInput,
 } from "../lib/directory";
 import TurkeyMap from "./turkey-map";
 
 const shortcuts = [
   { text: "Kafeler", icon: Coffee }, { text: "Restoranlar", icon: Utensils },
   { text: "Diş klinikleri", icon: Cross }, { text: "Oteller", icon: Hotel },
-  { text: "Oto servisleri", icon: Wrench }, { text: "Mobilyacılar", icon: Sofa },
+  { text: "Araç kiralama", icon: CarFront }, { text: "Oto servisleri", icon: Wrench }, { text: "Mobilyacılar", icon: Sofa },
 ];
 const number = new Intl.NumberFormat("tr-TR");
 const ratingNumber = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 type GroupField = "none" | keyof Scope;
-type Mode = "checking" | "demo" | "live" | "offline";
+type Mode = "checking" | "map" | "live";
 
 function businessIcon(category: string) {
   const key = category.toLocaleLowerCase("tr");
@@ -63,18 +63,18 @@ function Attribution({ list = [] }: { list?: Business["attributions"] }) {
   );
 }
 
-function BusinessDetails({ business, demo, onClose }: { business: Business; demo: boolean; onClose: () => void }) {
+function BusinessDetails({ business, onClose }: { business: Business; onClose: () => void }) {
   return (
     <Modal title={business.name} onClose={onClose}>
-      <p className="detail-category">{business.category}{demo && " · Örnek işletme"}</p>
+      <p className="detail-category">{business.category}</p>
       <dl className="detail-list">
         <div><dt><MapPin size={17} /> Adres</dt><dd>{business.address || "Paylaşılmamış"}</dd></div>
         <div><dt><Compass size={17} /> Konum</dt><dd>{[business.district, business.province, business.region].filter(Boolean).join(" · ") || "Belirtilmemiş"}</dd></div>
         <div><dt><Phone size={17} /> Telefon</dt><dd>{business.phone
-          ? demo ? business.phone : <a href={`tel:${business.phone.replace(/[^+\d]/g, "")}`}>{business.phone}</a>
+          ? <a href={`tel:${business.phone.replace(/[^+\d]/g, "")}`}>{business.phone}</a>
           : "Paylaşılmamış"}</dd></div>
         <div><dt><Globe2 size={17} /> Web sitesi</dt><dd>{business.website
-          ? demo ? domain(business.website) : <a href={business.website} target="_blank" rel="noreferrer">{domain(business.website)}</a>
+          ? <a href={business.website} target="_blank" rel="noreferrer">{domain(business.website)}</a>
           : "Paylaşılmamış"}</dd></div>
         <div><dt><Star size={17} /> Puan</dt><dd>{business.rating === undefined ? "Henüz puan yok" : `${ratingNumber.format(business.rating)} / 5${business.ratingCount ? ` · ${number.format(business.ratingCount)} değerlendirme` : ""}`}</dd></div>
         {(business.hours?.length || (business.status && business.status !== "OPERATIONAL") || business.openNow !== undefined) ? (
@@ -86,7 +86,7 @@ function BusinessDetails({ business, demo, onClose }: { business: Business; demo
         ) : null}
       </dl>
       {business.maps && <a className="primary-button detail-map" href={business.maps} target="_blank" rel="noreferrer"><MapPin size={17} /> Google Haritalar’da aç</a>}
-      {!demo && <Attribution list={business.attributions} />}
+      <Attribution list={business.attributions} />
     </Modal>
   );
 }
@@ -129,7 +129,6 @@ export default function Directory() {
   const regionSelect = useRef<HTMLSelectElement>(null);
   const results = useRef<HTMLElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
-  const demo = mode === "demo";
   const busy = mode === "checking" || buttonBusy;
   const currentProvince = provinces.find(({ name }) => name === scope.province);
   const availableProvinces = provinces.filter((item) => !scope.region || item.region === scope.region);
@@ -139,8 +138,8 @@ export default function Directory() {
     const timeout = setTimeout(() => controller.abort("timeout"), 5000);
     fetch("/api/isletmeler", { cache: "no-store", signal: controller.signal })
       .then(async (response) => { if (!response.ok) throw new Error(); return response.json() as Promise<{ live: boolean }>; })
-      .then(({ live }) => setMode(live ? "live" : "demo"))
-      .catch(() => { if (controller.signal.reason !== "cleanup") setMode("offline"); })
+      .then(({ live }) => setMode(live ? "live" : "map"))
+      .catch(() => { if (controller.signal.reason !== "cleanup") setMode("map"); })
       .finally(() => clearTimeout(timeout));
     return () => { controller.abort("cleanup"); activeRequest.current?.abort(); };
   }, []);
@@ -175,17 +174,10 @@ export default function Directory() {
       setRequest(search);
       setBusinesses([]);
       setNextPage("");
+      requestAnimationFrame(() => results.current?.scrollIntoView({ block: "start" }));
     }
     setNav("search");
-    if (mode === "demo") {
-      setBusinesses(searchDemo(search));
-      results.current?.scrollIntoView({ block: "nearest" });
-      return;
-    }
-    if (mode !== "live") {
-      setError("Sunucuya ulaşılamadı. Google Haritalar bağlantısından aramayı açabilirsiniz.");
-      return;
-    }
+    if (mode !== "live") return;
     if (pageToken) setMoreBusy(true);
     else { setMoreBusy(false); setButtonBusy(true); }
     try {
@@ -202,7 +194,6 @@ export default function Directory() {
         return [...new Map(all.map((business) => [business.id, business])).values()];
       });
       setNextPage(payload.nextPageToken || "");
-      if (!pageToken) results.current?.scrollIntoView({ block: "nearest" });
     } catch (reason) {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "İşletme araması tamamlanamadı.");
     } finally {
@@ -240,11 +231,8 @@ export default function Directory() {
     else regionSelect.current?.focus();
   }
 
-  const showDemoRecords = demo && !request;
-  const rows = showDemoRecords
-    ? demoBusinesses.filter((item) => (!scope.region || item.region === scope.region) &&
-      (!scope.province || item.province === scope.province) && (!scope.district || item.district === scope.district))
-    : businesses;
+  const rows = businesses;
+  const mapSearch = request && !buttonBusy && (mode === "map" || (error && !rows.length)) ? request : undefined;
   const grouped = new Map<string, Business[]>();
   for (const business of rows) {
     const label = group === "none" ? "" : group === "district" && business.district
@@ -296,7 +284,7 @@ export default function Directory() {
             <LayoutGrid size={17} className="breadcrumb-icon" />
             <span>Rehber</span><ChevronRight size={13} /><strong>İşletme ara</strong>
           </div>
-          {mode !== "checking" && <button type="button" className={`mode-tag ${mode}`} onClick={() => setInfo("source")}><i />{mode === "live" ? "Google Maps araması" : mode === "demo" ? "Örnek veri modu" : "Bağlantı yok"}</button>}
+          {mode !== "checking" && <button type="button" className={`mode-tag ${mode}`} onClick={() => setInfo("source")}><i />{mode === "live" ? "Google Places araması" : "Google Haritalar"}</button>}
         </header>
 
         <main id="main" className="content">
@@ -357,12 +345,11 @@ export default function Directory() {
           <section className="results" ref={results} aria-labelledby="results-title" aria-busy={buttonBusy || moreBusy}>
             <div className="results-heading">
               <div>
-                <h2 id="results-title">{request ? "İşletme sonuçları" : demo ? "Örnek işletmeler" : "İşletme sonuçları"}</h2>
+                <h2 id="results-title">{mapSearch ? "Google Haritalar sonuçları" : "İşletme sonuçları"}</h2>
                 <p className="results-description" aria-live="polite">
                   {buttonBusy ? "Google Maps’te aranıyor…" : request
-                    ? <><span>{request.keyword}</span><i />{scopeLabel(request)}<i />{number.format(rows.length)} sonuç</>
-                    : demo ? <>{scopeLabel(scope)}<i />{number.format(rows.length)} örnek kayıt</>
-                      : "Arama sonuçları burada gösterilir."}
+                    ? <><span>{request.keyword}</span><i />{scopeLabel(request)}{!mapSearch && !error && <><i />{number.format(rows.length)} sonuç</>}</>
+                    : "Arama sonuçları burada gösterilir."}
                 </p>
               </div>
               <div className="results-actions">
@@ -373,7 +360,15 @@ export default function Directory() {
               </div>
             </div>
             {error && <p className="search-error" role="alert">{error}</p>}
-            {rows.length > 0 ? (
+            {mapSearch ? (
+              <div className="maps-preview">
+                <div className="maps-preview-help">
+                  <MapPin size={17} /> İşletmenin bilgilerini görmek için haritadaki işaretine tıklayın.
+                </div>
+                <iframe key={mapsEmbed(mapSearch)} title={`Google Haritalar – ${mapSearch.keyword}, ${scopeLabel(mapSearch)}`}
+                  src={mapsEmbed(mapSearch)} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+              </div>
+            ) : rows.length > 0 ? (
               <div className="results-card">
                 <table>
                   <thead><tr><th scope="col">İşletme</th><th scope="col">Konum</th><th scope="col">Telefon</th><th scope="col">Web sitesi</th><th scope="col">Puan</th><th scope="col"><span className="sr-only">İşletme detayı</span></th></tr></thead>
@@ -389,10 +384,9 @@ export default function Directory() {
                               <span><strong>{business.name}</strong><small>{business.category}</small></span>
                             </button></td>
                             <td className="location-cell"><span>{[business.district, business.province].filter(Boolean).join(", ") || "Belirtilmemiş"}</span><small title={business.address}>{business.address || "Adres paylaşılmamış"}</small></td>
-                            <td className="phone-cell">{business.phone ? demo ? <span>{business.phone}</span> : <a href={`tel:${business.phone.replace(/[^+\d]/g, "")}`}>{business.phone}</a> : <span className="missing">Belirtilmemiş</span>}</td>
-                            <td className="website-cell">{business.website ? demo
-                              ? <span><Globe2 size={14} /> {domain(business.website)}</span>
-                              : <a href={business.website} target="_blank" rel="noreferrer"><Globe2 size={14} /> {domain(business.website)}</a>
+                            <td className="phone-cell">{business.phone ? <a href={`tel:${business.phone.replace(/[^+\d]/g, "")}`}>{business.phone}</a> : <span className="missing">Belirtilmemiş</span>}</td>
+                            <td className="website-cell">{business.website
+                              ? <a href={business.website} target="_blank" rel="noreferrer"><Globe2 size={14} /> {domain(business.website)}</a>
                               : <span className="missing">Belirtilmemiş</span>}</td>
                             <td className="rating-cell">{business.rating !== undefined ? <span><Star size={15} /> {ratingNumber.format(business.rating)}</span> : <span className="missing">—</span>}</td>
                             <td className="open-cell"><button type="button" className="icon-button" aria-label={`${business.name} detayları`} onClick={() => setDetail(business)}><ArrowUpRight size={17} /></button></td>
@@ -402,13 +396,13 @@ export default function Directory() {
                     </tbody>
                   ))}
                 </table>
-                {!demo && <Attribution list={rows.flatMap((item) => item.attributions || [])} />}
+                <Attribution list={rows.flatMap((item) => item.attributions || [])} />
               </div>
             ) : (
               <div className="empty-state">
                 {buttonBusy ? <LoaderCircle className="spin" size={27} /> : <Store size={27} />}
-                <strong>{buttonBusy ? "İşletmeler aranıyor" : request || demo ? "Sonuç bulunamadı" : "Sektörünüzü arayın"}</strong>
-                <p>{buttonBusy ? "Arama birkaç saniye sürebilir." : request && nextPage ? "Bu sayfada konumunuza uyan kayıt görünmüyor. Sonraki sayfayı açabilirsiniz." : request || demo ? "Anahtar kelimeyi değiştirin veya daha geniş bir konum seçin." : "Sektör ya da işletme adı girin ve aramayı başlatın."}</p>
+                <strong>{buttonBusy ? "İşletmeler aranıyor" : request ? "Sonuç bulunamadı" : "Sektörünüzü arayın"}</strong>
+                <p>{buttonBusy ? "Arama birkaç saniye sürebilir." : request && nextPage ? "Bu sayfada konumunuza uyan kayıt görünmüyor. Sonraki sayfayı açabilirsiniz." : request ? "Anahtar kelimeyi değiştirin veya daha geniş bir konum seçin." : "Sektör ya da işletme adı girin ve aramayı başlatın."}</p>
               </div>
             )}
             {request && !buttonBusy && (
@@ -424,12 +418,12 @@ export default function Directory() {
         </main>
       </div>
 
-      {detail && <BusinessDetails business={detail} demo={demo} onClose={() => setDetail(undefined)} />}
+      {detail && <BusinessDetails business={detail} onClose={() => setDetail(undefined)} />}
       {info === "source" && (
         <Modal title="Veri kaynakları" onClose={() => setInfo(null)}>
-          <p>Canlı arama, Google Places API üzerinden yapılır. Google bir sorgu için en fazla 60 sonuç sunar. İletişim bilgileri, işletmenin Google kaydında varsa gösterilir.</p>
-          {demo && <p className="source-note">Şu anda örnek veri modundasınız. Gösterilen işletmeler kurgusaldır. Canlı sonuçlar için sunucuda Google Places API anahtarı gerekir.</p>}
-          {mode === "offline" && <p className="source-note">Arama sunucusuna ulaşılamıyor.</p>}
+          {mode === "live"
+            ? <p>Tablo sonuçları Google Places API üzerinden anlık gelir. Google bir sorgu için en fazla 60 sonuç sunar. İletişim bilgileri, işletmenin Google kaydında varsa gösterilir.</p>
+            : <p>Aramalar doğrudan Google Haritalar’da çalışır. İşletme bilgilerini tablo halinde göstermek için Google Places API bağlantısı gerekir.</p>}
           <p>İl ve ilçe listesi <a href="https://turkiyeapi.dev/" target="_blank" rel="noreferrer">Türkiye API</a> kaynaklıdır. Haritadaki il sınırları <a href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer">geoBoundaries</a> ve <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> verilerinden uyarlanmıştır. <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a></p>
         </Modal>
       )}

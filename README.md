@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Sunucu anahtarı olmadan kurgusal kayıtlarla örnek veri modu açılır. Canlı arama için faturalandırması etkin bir Google Cloud projesinde [Places API (New)](https://developers.google.com/maps/documentation/places/web-service/get-api-key) servisini açın. Yerelde `.dev.vars` dosyasına `GOOGLE_PLACES_API_KEY` ekleyin ve sunucuyu yeniden başlatın. Barındırılan Sites sürümünde aynı değeri gizli ortam değişkeni olarak ayarlayın. Anahtarı istemciye göndermeyin ve Google Cloud’da erişimini Places API ile kısıtlayın.
+Sunucu anahtarı olmadan arama Google Haritalar görünümünde açılır. Sonuçları site tablosunda göstermek için Google’ın [ücretsiz test anahtarını](https://developers.google.com/maps/demo-key) veya faturalandırması etkin bir Google Cloud projesindeki [Places API (New) anahtarını](https://developers.google.com/maps/documentation/places/web-service/get-api-key) kullanın. Yerelde `.dev.vars` dosyasına `GOOGLE_PLACES_API_KEY` ekleyin ve sunucuyu yeniden başlatın. Barındırılan Sites sürümünde aynı değeri gizli ortam değişkeni olarak ayarlayın. Anahtarı istemciye göndermeyin ve Google Cloud’da erişimini Places API ile kısıtlayın.
 
 Telefon, puan ve web sitesi alanları [Text Search Enterprise](https://developers.google.com/maps/documentation/places/web-service/text-search) kapsamında faturalandırılabilir. Google, bir sorgu için sayfalar toplamında en fazla 60 sonuç döndürür. Uygulama Google sonuçlarını kalıcı olarak saklamaz.
 
