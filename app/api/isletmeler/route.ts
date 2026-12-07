@@ -76,6 +76,24 @@ function safeLink(value?: string) {
   }
 }
 
+function searchRectangle({ province, region }: Search) {
+  const areas = provinces.filter((item) => (!province || item.name === province) && (!region || item.region === region));
+  return {
+    low: {
+      longitude: Math.min(...areas.map(({ bounds }) => bounds[0])),
+      latitude: Math.min(...areas.map(({ bounds }) => bounds[1])),
+    },
+    high: {
+      longitude: Math.max(...areas.map(({ bounds }) => bounds[2])),
+      latitude: Math.max(...areas.map(({ bounds }) => bounds[3])),
+    },
+  };
+}
+
+function addressName(value?: string) {
+  return fold(value ?? "").replace(/\s+il(?:i|cesi)?$/, "");
+}
+
 function toBusiness(place: Place, search: Search): Business | undefined {
   const { id, displayName, postalAddress, addressComponents = [], formattedAddress = "" } = place;
   if (!id || !displayName?.text) return;
@@ -88,17 +106,18 @@ function toBusiness(place: Place, search: Search): Business | undefined {
   const cityCandidates = [
     ...components("administrative_area_level_1"), postalAddress?.administrativeArea,
     ...components("locality"), postalAddress?.locality,
-  ].filter(Boolean).map((name) => fold(name!));
-  const addressSegments = formattedAddress.split(/\s*[,/]\s*/).map((name) => fold(name.replace(/^\s*\d{5}\s*/, "")));
+  ].map(addressName).filter(Boolean);
+  const addressSegments = formattedAddress.split(/\s*[,/]\s*/).map((name) => addressName(name.replace(/^\s*\d{5}\s*/, "")));
   const province = cityCandidates.map((name) => provinces.find((item) => fold(item.name) === name)).find(Boolean)
     ?? provinces.find((item) => addressSegments.includes(fold(item.name)));
   const districtCandidates = [
     ...components("administrative_area_level_2", "administrative_area_level_3"), postalAddress?.locality,
     ...components("locality", "sublocality", "sublocality_level_1"), postalAddress?.sublocality,
     ...(province ? addressSegments.slice(-3) : []),
-  ].filter(Boolean).map((name) => fold(name!));
+  ].map(addressName).filter(Boolean);
   const district = province && districtCandidates.map((name) =>
-    province.districts.find((item) => fold(item) === name),
+    province.districts.find((item) => fold(item) === name ||
+      (item === "Merkez" && name === `${fold(province.name)} merkez`)),
   ).find(Boolean);
   if ((search.region && province?.region !== search.region) ||
       (search.province && province?.name !== search.province) ||
@@ -134,6 +153,7 @@ export async function POST(request: Request) {
       headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": fields },
       body: JSON.stringify({
         textQuery: searchText(search), languageCode: "tr", regionCode: "TR", pageSize: 20,
+        locationRestriction: { rectangle: searchRectangle(search) },
         ...(search.pageToken ? { pageToken: search.pageToken } : {}),
       }),
     });

@@ -38,7 +38,8 @@ export function scopeLabel({ district, province, region }: Scope) {
 }
 
 export function searchText({ keyword, district, province, region }: Search) {
-  const area = [district, province || (region && `${region} Bölgesi`), "Türkiye"].filter(Boolean);
+  const locality = district === "Merkez" && province ? `${province} Merkez` : district;
+  const area = [locality, province || (region && `${region} Bölgesi`), "Türkiye"].filter(Boolean);
   return [keyword, ...area].join(", ");
 }
 

@@ -348,7 +348,7 @@ export default function Directory() {
                 <h2 id="results-title">{mapSearch ? "Google Haritalar sonuçları" : "İşletme sonuçları"}</h2>
                 <p className="results-description" aria-live="polite">
                   {buttonBusy ? "Google Maps’te aranıyor…" : request
-                    ? <><span>{request.keyword}</span><i />{scopeLabel(request)}{!mapSearch && !error && <><i />{number.format(rows.length)} sonuç</>}</>
+                    ? <><span>{request.keyword}</span><i />{scopeLabel(request)}{!mapSearch && !error && <><i />{!rows.length && nextPage ? "Sonraki sayfa var" : `${number.format(rows.length)} sonuç`}</>}</>
                     : "Arama sonuçları burada gösterilir."}
                 </p>
               </div>
@@ -401,7 +401,7 @@ export default function Directory() {
             ) : (
               <div className="empty-state">
                 {buttonBusy ? <LoaderCircle className="spin" size={27} /> : <Store size={27} />}
-                <strong>{buttonBusy ? "İşletmeler aranıyor" : request ? "Sonuç bulunamadı" : "Sektörünüzü arayın"}</strong>
+                <strong>{buttonBusy ? "İşletmeler aranıyor" : request && nextPage ? "Bu sayfada eşleşme yok" : request ? "Sonuç bulunamadı" : "Sektörünüzü arayın"}</strong>
                 <p>{buttonBusy ? "Arama birkaç saniye sürebilir." : request && nextPage ? "Bu sayfada konumunuza uyan kayıt görünmüyor. Sonraki sayfayı açabilirsiniz." : request ? "Anahtar kelimeyi değiştirin veya daha geniş bir konum seçin." : "Sektör ya da işletme adı girin ve aramayı başlatın."}</p>
               </div>
             )}
