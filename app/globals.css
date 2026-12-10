@@ -641,3 +641,4 @@ html { scrollbar-gutter:stable; }
 .content:has(.admin-panel) { max-width:1280px; }
 .admin-panel { width:100%; min-height:calc(100vh - 210px); }
 .admin-table-wrap { width:100%; overflow-x:auto; scrollbar-gutter:stable; }
+.content { max-width:1280px; }
