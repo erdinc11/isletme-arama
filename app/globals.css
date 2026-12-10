@@ -594,3 +594,32 @@ button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline
 .admin-tabs button:hover { color:var(--text); border-color:#43584a; }
 .admin-tabs button.is-active { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
 .admin-detail-btn { min-height:32px; padding:0 10px; }
+
+/* UI Pro Max: yonetim paneli yenileme */
+html { scroll-padding-top:118px; }
+.admin-panel { scroll-padding-top:118px; }
+.admin-tabs { position:sticky; top:58px; z-index:30; background:var(--bg); padding:10px 0 12px; }
+.admin-tabs button { min-height:44px; transition:background-color .18s ease, color .18s ease, border-color .18s ease; cursor:pointer; }
+.admin-panel button:focus-visible, .admin-panel a:focus-visible, .admin-panel input:focus-visible, .admin-panel select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.admin-actions button, .admin-inline button { min-height:40px; }
+.admin-card { grid-template-columns:auto 1fr; align-items:center; }
+.admin-card > div { display:grid; gap:2px; }
+.admin-card-icon { width:44px; height:44px; border-radius:12px; background:#1d2b23; border:1px solid #35503f; color:var(--accent); display:grid; place-items:center; }
+.admin-card strong { font-size:1.55rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+.admin-card-label { color:var(--text); font-weight:650; }
+.admin-card small { color:var(--muted); font-size:.82rem; }
+.admin-table { font-variant-numeric:tabular-nums; }
+.admin-bar { display:block; width:104px; max-width:100%; height:8px; border-radius:999px; background:#22303f; overflow:hidden; margin-bottom:3px; }
+.admin-bar i { display:block; height:100%; background:var(--accent); border-radius:999px; transition:width .25s ease; }
+.admin-detail { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+.admin-detail h4 { border-top:1px solid var(--thin); padding-top:12px; }
+.admin-meta { background:var(--panel-dark); border-radius:10px; padding:10px 12px; }
+.admin-record { border-left:3px solid var(--accent); transition:border-color .18s ease; }
+.admin-help { color:var(--muted); font-weight:400; font-size:.8rem; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-tabs button, .admin-bar i, .admin-record { transition:none; }
+}
+@media (max-width:800px) {
+  .admin-tabs { top:52px; }
+  .admin-tabs button { flex:1 1 30%; padding:0 10px; }
+}

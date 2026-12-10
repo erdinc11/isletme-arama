@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LoaderCircle, Plus, RefreshCw, X } from "lucide-react";
+import { CalendarDays, ChevronDown, LoaderCircle, NotebookPen, Plus, RefreshCw, UserCheck, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { provinces, type Territory } from "../lib/directory";
 import { dateInTurkey, meetingDate, noteTimestamp } from "../lib/follow-up";
@@ -83,7 +83,11 @@ export default function AdminPanel() {
   const [editTerr, setEditTerr] = useState<Territory[]>([]);
   const [resetFor, setResetFor] = useState<string>();
   const [resetPw, setResetPw] = useState("");
-  const [tab, setTab] = useState<"ozet" | "personel" | "notlar" | "toplantilar" | "durumlar">("ozet");
+  const [tab, setTab] = useState<"ozet" | "personel" | "notlar" | "toplantilar" | "durumlar">(() => {
+    if (typeof window === "undefined") return "ozet";
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return t === "personel" || t === "notlar" || t === "toplantilar" || t === "durumlar" ? t : "ozet";
+  });
   const [statusUser, setStatusUser] = useState("");
   const [statusProvince, setStatusProvince] = useState("");
   const [statusKind, setStatusKind] = useState("");
@@ -120,6 +124,8 @@ export default function AdminPanel() {
       .sort((a, b) => b.activity - a.activity);
   }, [data, rankProvince]);
 
+  const maxActivity = Math.max(1, ...ranking.map((u) => u.activity));
+
   const filteredNotes = useMemo(() => (data?.notes ?? []).filter((n) =>
     (!noteUser || n.ownerId === noteUser) &&
     (!noteProvince || n.province === noteProvince) &&
@@ -135,6 +141,15 @@ export default function AdminPanel() {
     (!statusProvince || s.province === statusProvince) &&
     (!statusKind || s.status === statusKind),
   ), [data, statusUser, statusProvince, statusKind]);
+
+  function selectTab(next: typeof tab) {
+    setTab(next);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", next);
+      window.history.replaceState(null, "", url);
+    } catch { /* Sekme yine de değişir. */ }
+  }
 
   const selected = data?.users.find((u) => u.id === selectedId);
   const today = dateInTurkey();
@@ -154,16 +169,16 @@ export default function AdminPanel() {
 
       <nav className="admin-tabs" aria-label="Yönetim sekmeleri">
         {([["ozet", "Genel Bakış"], ["personel", "Personeller"], ["notlar", "Notlar"], ["toplantilar", "Toplantılar"], ["durumlar", "Satış Durumları"]] as const).map(([key, label]) => (
-          <button key={key} type="button" className={tab === key ? "is-active" : ""} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-active" : ""} onClick={() => selectTab(key)}>{label}</button>
         ))}
       </nav>
 
       {tab === "ozet" && (<>
       <div className="admin-cards">
-        <div className="admin-card"><strong>{data.totals.users}</strong><span>Toplam kullanıcı</span></div>
-        <div className="admin-card"><strong>{data.totals.activeUsers}</strong><span>Aktif kullanıcı</span></div>
-        <div className="admin-card"><strong>{data.totals.notesThisWeek}</strong><span>Bu hafta not</span></div>
-        <div className="admin-card"><strong>{data.totals.upcomingMeetings}</strong><span>Yaklaşan toplantı</span></div>
+        <div className="admin-card"><span className="admin-card-icon"><Users size={21} /></span><div><strong>{data.totals.users}</strong><span className="admin-card-label">Toplam kullanıcı</span><small>{data.users.filter((u) => u.role === "admin").length} yönetici dahil</small></div></div>
+        <div className="admin-card"><span className="admin-card-icon"><UserCheck size={21} /></span><div><strong>{data.totals.activeUsers}</strong><span className="admin-card-label">Aktif kullanıcı</span><small>{data.totals.users - data.totals.activeUsers} pasif</small></div></div>
+        <div className="admin-card"><span className="admin-card-icon"><NotebookPen size={21} /></span><div><strong>{data.totals.notesThisWeek}</strong><span className="admin-card-label">Bu hafta not</span><small>son 7 gün</small></div></div>
+        <div className="admin-card"><span className="admin-card-icon"><CalendarDays size={21} /></span><div><strong>{data.totals.upcomingMeetings}</strong><span className="admin-card-label">Yaklaşan toplantı</span><small>bugün ve sonrası</small></div></div>
       </div>
 
       <div className="admin-section">
@@ -175,13 +190,14 @@ export default function AdminPanel() {
           </select><ChevronDown size={15} className="select-chevron" /></label>
         </div>
         <div className="results-card"><table className="business-table admin-table">
-          <thead><tr><th>#</th><th>Personel</th><th>Bölge</th><th>Not</th><th>Toplantı</th><th>Reddedildi</th><th>Tekrar Ara</th><th>Son giriş</th><th>Son not</th></tr></thead>
+          <thead><tr><th>#</th><th>Personel</th><th>Bölge</th><th>Not</th><th>Toplantı</th><th>Reddedildi</th><th>Tekrar Ara</th><th>Aktivite</th><th>Son giriş</th><th>Son not</th></tr></thead>
           <tbody>{ranking.map((u, i) => (
             <tr key={u.id} className={selectedId === u.id ? "is-selected" : undefined}>
               <td>{i + 1}</td>
-              <td><button type="button" className="subtle-button admin-detail-btn" onClick={() => { setSelectedId(u.id); setTab("personel"); }}>{u.displayName}</button><small>@{u.username}</small></td>
+              <td><button type="button" className="subtle-button admin-detail-btn" onClick={() => { setSelectedId(u.id); selectTab("personel"); }}>{u.displayName}</button><small>@{u.username}</small></td>
               <td>{u.territories.map(bolgeText).join(", ") || "—"}</td>
               <td>{u.notes}</td><td>{u.meetings}</td><td>{u.rejected}</td><td>{u.callback}</td>
+              <td><span className="admin-bar" role="img" aria-label={`Aktivite puanı ${u.activity}`}><i style={{ width: `${Math.round((u.activity / maxActivity) * 100)}%` }} /></span><small>{u.activity}</small></td>
               <td>{fmt(u.lastLoginAt)}</td><td>{fmt(u.lastNoteAt)}</td>
             </tr>
           ))}</tbody>
@@ -273,13 +289,13 @@ export default function AdminPanel() {
         <h3>Yeni Personel / Kullanıcı Ekle</h3>
         <div className="admin-form-grid">
           <label>Ad Soyad<input required value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} placeholder="Örn. Burak Tosun" /></label>
-          <label>Kullanıcı adı<input required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLocaleLowerCase("tr") })} placeholder="Örn. buraktosun" /></label>
-          <label>Şifre<input required type="password" minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="En az 6 karakter" /></label>
+          <label>Kullanıcı adı<input required value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLocaleLowerCase("tr") })} placeholder="Örn. buraktosun" /><small className="admin-help">3-32 karakter; küçük harf önerilir, boşluk kullanmayın.</small></label>
+          <label>Şifre<input required type="password" minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="En az 6 karakter" /><small className="admin-help">Bu şifreyi personele iletin; sonra panelden sıfırlayabilirsiniz.</small></label>
           <label>Rol<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
             <option value="staff">Personel</option><option value="admin">Yönetici</option>
           </select></label>
         </div>
-        <span className="admin-label">Bölge ataması (il / ilçe) — yönetici için gerekmez</span>
+        <span className="admin-label">Bölge ataması (il / ilçe) — yönetici için gerekmez; personel için boş bırakılırsa arama yapamaz</span>
         <TerritoryPicker value={form.territories} onChange={(territories) => setForm({ ...form, territories })} />
         <button type="submit" className="primary-button" disabled={busy}>{busy ? <LoaderCircle size={17} className="spin" /> : <Plus size={17} />} Kullanıcıyı Ekle</button>
       </form>
