@@ -764,3 +764,14 @@ body { overflow-y:scroll; }
 .follow-field textarea { min-height:130px; }
 .saved-note .subtle-button { min-height:42px; padding:0 14px; }
 .region-nav button span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Kullanici ekleme formu: hizali ve ferah */
+.admin-create { gap:22px; padding:26px 28px; }
+.admin-form-grid { gap:20px 24px; }
+.admin-form-grid label { grid-template-rows:auto 44px auto; gap:8px; }
+.admin-form-grid input, .admin-form-grid select { height:44px; width:100%; }
+.admin-help { line-height:1.45; }
+.admin-territory { gap:10px; margin:2px 0; }
+.admin-territory .field-control select { padding-left:14px; }
+.admin-territory button { min-height:44px; padding:0 18px; }
+.admin-create > button { min-height:48px; font-size:1rem; }
