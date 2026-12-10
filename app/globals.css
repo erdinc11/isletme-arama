@@ -626,3 +626,12 @@ html { scroll-padding-top:118px; }
 .admin-card { grid-template-columns:1fr; justify-items:start; }
 .admin-table-wrap { overflow-x:auto; }
 @media (min-width:801px) { .admin-table-wrap .admin-table { min-width:820px; } }
+
+/* Admin tablo basliklari + bos durum + sayfa altbilgisi */
+.results-card .admin-table { table-layout:auto; }
+.results-card .admin-table thead th { width:auto; white-space:nowrap; }
+.admin-empty { text-align:center; background:var(--panel); border:1px dashed var(--border); border-radius:14px; padding:34px 20px; font-size:1.05rem; color:var(--light-muted); }
+.admin-empty::before { content:""; display:block; width:36px; height:3px; border-radius:99px; background:var(--accent); margin:0 auto 14px; }
+.workspace { display:flex; flex-direction:column; min-height:100vh; }
+.content { flex:1 0 auto; display:flex; flex-direction:column; }
+.footer { margin-top:auto; }
