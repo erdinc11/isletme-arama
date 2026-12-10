@@ -14,7 +14,7 @@ const pageSize = 10;
 const field = (body: Record<string, unknown>, key: string) => typeof body[key] === "string" ? body[key].trim() : "";
 const validId = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 const validPlace = (id: string) => /^[A-Za-z0-9_-]{1,512}$/.test(id);
-const ownerOf = (request: Request) => request.headers.get("oai-authenticated-user-id")?.trim();
+const ownerOf = (request: Request) => request.headers.get("oai-authenticated-user-id")?.trim() || "yerel-kullanici";
 const json = (body: object, status = 200) => Response.json(body, {
   status, headers: { "Cache-Control": "private, no-store" },
 });
