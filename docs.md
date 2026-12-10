@@ -126,17 +126,19 @@ Durumlar: her işletme için kullanıcı başına `rejected` (Reddetti) veya `ca
 
 ### 4.4 Yönetim Paneli (yalnızca `admin`)
 
-Girişte doğrudan açılır, sekmelidir. Her sekmede sadece kendi içeriği vardır:
+Girişte doğrudan açılır. Birbiriyle ilgili işler aynı sekmede, ilgisiz işler ayrı sekmelerde durur. Sekme durumu adreste tutulur (`?tab=ekip&sub=performans`).
 
-| Sekme | İçerik |
-|---|---|
-| Genel Bakış | Özet kartları (toplam/aktif kullanıcı, bu hafta not, yaklaşan toplantı) + **Aktiflik Sıralaması** (Türkiye geneli veya il filtresi; not/toplantı/reddedildi/tekrar ara sayıları, aktivite çubuğu, son giriş/son not). Satırdaki isme tıklayınca personelin detayına geçilir |
-| Personeller | Kullanıcı listesi (ad, kullanıcı adı, rol, bölgeler, aktif/pasif rozeti, son giriş, not/toplantı sayıları). İşlemler: Detay, Aktif/Pasif Yap, Şifre Sıfırla, Bölge Düzenle. Altta **Yeni Personel/Kullanıcı Ekle** formu (ad soyad, kullanıcı adı, şifre, rol, il/ilçe bölge seçici) |
-| Notlar | Tüm notlar **içerikleriyle**; personele, ile ve kelimeye göre filtrelenebilir. Kim, hangi işletme, il/ilçe, tarih görünür |
-| Toplantılar | Tüm toplantılar; personel ve il filtresi; Yaklaşan/Geçmiş rozeti |
-| Satış Durumları | Reddedildi / Tekrar Aranacak kayıtları; personel, il ve durum türü filtresi |
+| Ana sekme | Alt sekmeler | İçerik |
+|---|---|---|
+| Genel bakış | — | Bölgesiz personel uyarısı, 4 KPI kartı (aktif kullanıcı, bu hafta not, yaklaşan toplantı, tekrar aranacak — tıklanınca ilgili sekmeye gider), En aktif 5 personel, En yakın 5 toplantı, Son notlar |
+| Ekip | Personeller · Performans | Personeller: aranabilir/filtrelenebilir liste (kişi, bölgeler, durum, son giriş), **Yeni personel** düğmesi. Performans: il filtreli aktiflik sıralaması |
+| Saha kayıtları | Notlar · Toplantılar · Satış durumları | Ortak filtre çubuğu (personel, il, kelime). Toplantılar: Yaklaşan / Geçmiş. Durumlar: Tümü / Tekrar aranacak / Reddetti. Not ve toplantılar onaylı silinebilir. 12'şer kayıt, "Daha fazla göster" |
+| Bölgeler | — | Kapsanan il / bölgeli / bölgesiz personel sayıları, bölge bekleyen personel listesi, il kartları (kim çalışıyor, not ve yaklaşan toplantı sayısı) |
 
-Kişi detayı (Personeller sekmesinde "Detay"): o kişinin tüm notları (içeriğiyle), toplantıları ve durum verdiği işletmeler listelenir.
+**Personel çekmecesi** (bir kişiye tıklanınca sağdan açılır) kendi sekmelerine sahiptir:
+Özet (sayılar, son giriş, son not, hesap açılışı) · Kayıtlar (notlar / toplantılar / durumlar) · Bölgeler (il/ilçe seçici, kaydet / geri al) · Hesap (şifre sıfırlama; onaylı pasife alma / yeniden açma).
+
+**Yeni personel** penceresi üç adımlıdır: Kimlik (ad, kullanıcı adı, şifre — rastgele oluşturma düğmesiyle) → Rol (kart seçimi) → Bölge (yalnız personel için). Oluşturulan kişinin çekmecesi otomatik açılır.
 
 Analitik veriler son 300 not / 300 toplantı / 300 durum kaydını kapsar.
 
@@ -165,7 +167,8 @@ app/
   page.tsx                Ana sayfa -> <Directory/>
   directory.tsx           Ana ekran: arama, sonuçlar, modallar, oturum kapısı, sekmeler
   login.tsx               Kullanıcı adı + şifre giriş ekranı
-  admin.tsx               Yönetim paneli (sekmeli)
+  admin.tsx               Yönetim paneli (sekmeler, personel çekmecesi, yeni personel penceresi)
+  admin.css               Yönetim paneli stilleri (`ap-` önekli sınıflar)
   follow-up.tsx           Takip bileşenleri: durum düğmeleri, not/toplantı editörü, listeler
   turkey-map.tsx          Türkiye haritası (il seçimi)
   modal.tsx               Genel amaçlı pencere
@@ -361,7 +364,7 @@ Cloudflare API belirteci ile çalışmak için `CLOUDFLARE_API_TOKEN` ve `CLOUDF
 - Koyu tema; renkler CSS değişkenleriyle tanımlı (`app/globals.css`): `--bg`, `--panel`, `--border`, `--text`, `--muted`, `--accent` (lime), `--accent-ink` vb.
 - Sayfa genişliği her ekranda sabit: içerik en fazla **1280px**, ortalı. Sekmeler ve görünümler arası genişlik zıplaması engellenmiştir.
 - Kaydırma çubuğu her zaman ayrılmış alana sahip (`scrollbar-gutter: stable` + sabit kaydırma) — içerik uzayıp kısalınca genişlik kaymaz.
-- Yönetim paneli sekmeli düzendedir; her sekme kendi içeriğini taşır. Bölümler arası geniş boşluklar (28px panel aralığı, rahat kart/tablo iç boşlukları) ile nefes alan bir yapı hedeflenir.
+- Yönetim paneli `app/admin.css` içinde `ap-` önekli, kendi başına yeterli bir stil setine sahiptir. Boşluk ölçeği 4·8·12·16·24·32·40·56px; bölümler arası 40px, kart iç boşluğu 32px. Üç sekme tipi: ana (alt çizgili), alt (segment), kart içi (hap). Kişi ayrıntıları sağdan açılan çekmecede, yeni kayıt formu ortalı pencerede açılır.
 - Tasarım üretiminde **UI/UX Pro Max** skill'i kullanılmıştır (yerel kurulum: `~/.agents/skills/ui-ux-pro-max`); üretilen sistem `design-system/isletme-arama-yonetim-paneli/MASTER.md` dosyasında saklanır. Dense dashboard deseni: yan menü + KPI şeridi + filtrelenebilir tablo + detay paneli.
 
 ---

@@ -414,7 +414,7 @@ export default function Directory() {
         <main id="main" className="content">
           {followView && <FollowList key={followView} view={followView} revision={followRevision} knownPlaces={knownPlaces.current}
             onEdit={setEditor} onChanged={followChanged} onSearch={() => focusSearch("search")} meId={sessionUser.id} isAdmin={isAdmin} />}
-          {nav === "admin" && isAdmin && <AdminPanel />}
+          {nav === "admin" && isAdmin && <AdminPanel meId={sessionUser.id} />}
           <div hidden={Boolean(followView) || nav === "admin"}>
           <section className="hero" aria-labelledby="hero-title">
             <div className="hero-text">
