@@ -171,6 +171,7 @@ export default function Directory() {
       if (!response.ok) { setSessionUser(null); return; }
       const data = await response.json() as { user: SessionUser };
       setSessionUser(data.user);
+      if (data.user.role === "admin") setNav("admin");
       if (data.user.role === "staff" && data.user.territories.length === 1) {
         const t = data.user.territories[0];
         setScope({ region: "", province: t.province, district: t.district });
