@@ -635,3 +635,9 @@ html { scroll-padding-top:118px; }
 .workspace { display:flex; flex-direction:column; min-height:100vh; }
 .content { flex:1 0 auto; display:flex; flex-direction:column; }
 .footer { margin-top:auto; }
+
+/* Sabit panel genisligi + kayma yok */
+html { scrollbar-gutter:stable; }
+.content:has(.admin-panel) { max-width:1280px; }
+.admin-panel { width:100%; min-height:calc(100vh - 210px); }
+.admin-table-wrap { width:100%; overflow-x:auto; scrollbar-gutter:stable; }
