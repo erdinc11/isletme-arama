@@ -111,7 +111,7 @@ export function FollowEditor({ editor, onClose, onSaved }: { editor: Editor; onC
     setPending(true);
     try {
       id.current ??= crypto.randomUUID();
-      const fields = { id: id.current, placeId: editor.place.placeId };
+      const fields = { id: id.current, placeId: editor.place.placeId, province: editor.place.province ?? "", district: editor.place.district ?? "", name: editor.place.name ?? "" };
       await saveFollow(isNote ? { ...fields, action: "note", body } : { ...fields, action: "meeting", date, time: `${hour}:${minute}` });
       onSaved();
     } catch (reason) {
@@ -170,10 +170,12 @@ function PlaceName({ place }: { place: PlaceLabel }) {
   </a>;
 }
 
-export function FollowList({ view, revision, onEdit, onChanged, onSearch, knownPlaces }: {
+export function FollowList({ view, revision, onEdit, onChanged, onSearch, knownPlaces, meId, isAdmin }: {
   view: FollowView; revision: number; onEdit: (editor: Editor) => void;
   onChanged: (message: string) => void; onSearch: () => void; knownPlaces: Map<string, PlaceLabel>;
+  meId?: string; isAdmin?: boolean;
 }) {
+  const mine = (entry: FollowNote | FollowMeeting) => isAdmin || !entry.ownerId || entry.ownerId === meId;
   const [page, setPage] = useState(0);
   const [entries, setEntries] = useState<Array<FollowNote | FollowMeeting>>([]);
   const [more, setMore] = useState(false);
@@ -238,8 +240,9 @@ export function FollowList({ view, revision, onEdit, onChanged, onSearch, knownP
                     <PlaceName place={placeFor(entry)} />
                     <time dateTime={entry.createdAt}>{noteTimestamp(entry.createdAt)}</time>
                   </div>
+                  <p className="note-author">{entry.username ? `${entry.username} yazdı` : "Eski kayıt"}{[entry.district, entry.province].filter(Boolean).length ? ` · ${[entry.district, entry.province].filter(Boolean).join(", ")}` : ""}</p>
                   <p>{entry.body}</p>
-                  <button type="button" className="subtle-button follow-delete" onClick={() => { setDeleteError(""); setDeleting(entry); }}><Trash2 size={15} /> Notu sil</button>
+                  {mine(entry) && <button type="button" className="subtle-button follow-delete" onClick={() => { setDeleteError(""); setDeleting(entry); }}><Trash2 size={15} /> Notu sil</button>}
                 </article>
               ))}
             </div>
@@ -249,13 +252,13 @@ export function FollowList({ view, revision, onEdit, onChanged, onSearch, knownP
                 <thead><tr><th scope="col">İşletme</th><th scope="col">Toplantı günü</th><th scope="col">Saat</th><th scope="col">İşlem</th></tr></thead>
                 <tbody>{(entries as FollowMeeting[]).map((entry) => (
                   <tr key={entry.id}>
-                    <td><PlaceName place={placeFor(entry)} /></td>
+                    <td><PlaceName place={placeFor(entry)} /><small className="note-author">{entry.username ? `${entry.username} ayarladı` : "Eski kayıt"}</small></td>
                     <td><time dateTime={entry.date}>{meetingDate(entry.date)}</time></td>
                     <td className="meeting-hour"><time dateTime={entry.time}>{entry.time}</time></td>
-                    <td><div className="meeting-row-actions">
+                    <td>{mine(entry) && <div className="meeting-row-actions">
                       <button type="button" className="outline-button" onClick={() => onEdit({ kind: "meeting", meeting: entry, place: placeFor(entry) })}>Düzenle</button>
                       <button type="button" className="subtle-button follow-delete" onClick={() => { setDeleteError(""); setDeleting(entry); }}>İptal et</button>
-                    </div></td>
+                    </div>}</td>
                   </tr>
                 ))}</tbody>
               </table>

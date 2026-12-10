@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { fold, provinces, regions, searchText, type Business, type Search } from "../../../lib/directory";
+import { fold, provinces, regions, searchText, territoryAllows, type Business, type Search } from "../../../lib/directory";
+import { getSessionUser } from "../../../lib/server-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ function configuredKey() {
 
 interface CloudflareEnv {
   GOOGLE_PLACES_API_KEY?: string;
+  FOLLOW_UPS: D1Database;
 }
 
 export function GET() {
@@ -145,6 +147,11 @@ export async function POST(request: Request) {
   }
   const search = readSearch(await request.json().catch(() => null));
   if (!search) return json({ error: "En az iki karakter yazın ve geçerli bir konum seçin." }, 400);
+  const user = await getSessionUser((env as CloudflareEnv).FOLLOW_UPS, request).catch(() => undefined);
+  if (!user) return json({ error: "Arama yapmak için giriş yapın." }, 401);
+  if (user.role !== "admin" && !territoryAllows(user.territories, search.province, search.district)) {
+    return json({ error: "Bu il için yetkiniz yok. Sadece atandığınız il ve ilçelerde arama yapabilirsiniz." }, 403);
+  }
 
   try {
     const response = await fetch(placesUrl, {

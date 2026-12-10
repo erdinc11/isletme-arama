@@ -4,13 +4,16 @@ import {
   ArrowUpRight, Building2, CarFront, ChevronDown, ChevronRight, CircleHelp, Coffee, Database, Globe2, Hotel,
   LayoutGrid, ListFilter, LoaderCircle, Map as MapIcon, MapPin, Menu, Phone, Search, Sofa, Star, Store, Utensils,
   CalendarDays, NotebookPen,
-  Wrench, X, Cross, Clock3, ExternalLink, Compass,
+  Wrench, X, Cross, Clock3, ExternalLink, Compass, LayoutDashboard, LogOut,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   domain, emptyScope, mapsEmbed, mapsSearch, provinces, regionCounts, regions,
-  scopeLabel, type Business, type Scope, type Search as SearchInput,
+  scopeLabel, territoryAllows, type Business, type Scope, type Search as SearchInput, type Territory,
 } from "../lib/directory";
+import type { SessionUser } from "../lib/server-auth";
+import LoginForm from "./login";
+import AdminPanel from "./admin";
 import TurkeyMap from "./turkey-map";
 import Modal from "./modal";
 import { BusinessActions, FollowEditor, FollowList, followRequest, saveFollow, type Editor } from "./follow-up";
@@ -25,7 +28,7 @@ const number = new Intl.NumberFormat("tr-TR");
 const ratingNumber = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 type GroupField = "none" | keyof Scope;
 type Mode = "checking" | "map" | "live";
-type DirectoryView = "search" | "regions" | FollowView;
+type DirectoryView = "search" | "regions" | "admin" | FollowView;
 
 function businessIcon(category: string) {
   const key = category.toLocaleLowerCase("tr");
@@ -115,6 +118,7 @@ export default function Directory() {
   const [editor, setEditor] = useState<Editor>();
   const [followRevision, setFollowRevision] = useState(0);
   const [summary, setSummary] = useState(new Map<string, FollowSummary>());
+  const [sessionUser, setSessionUser] = useState<SessionUser | null | undefined>(undefined);
   const [savingStatuses, setSavingStatuses] = useState(new Set<string>());
   const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
   const summaryRequest = useRef(0);
@@ -126,7 +130,19 @@ export default function Directory() {
   const busy = mode === "checking" || buttonBusy;
   const followView = nav === "notes" || nav === "meetings" ? nav : null;
   const currentProvince = provinces.find(({ name }) => name === scope.province);
-  const availableProvinces = provinces.filter((item) => !scope.region || item.region === scope.region);
+  const isAdmin = sessionUser?.role === "admin";
+  const myTerritories: Territory[] = sessionUser?.territories ?? [];
+  const availableProvinces = provinces.filter((item) =>
+    (!scope.region || item.region === scope.region) &&
+    (isAdmin || myTerritories.some((t) => t.province === item.name)));
+  const availableDistricts = (() => {
+    const all = [...(currentProvince?.districts ?? [])].sort((a, b) => a.localeCompare(b, "tr"));
+    if (isAdmin || !currentProvince) return all;
+    const mine = myTerritories.filter((t) => t.province === currentProvince.name);
+    if (mine.some((t) => t.district === "")) return all;
+    const allowed = new Set(mine.map((t) => t.district));
+    return all.filter((d) => allowed.has(d));
+  })();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,7 +165,37 @@ export default function Directory() {
     }
   }, []);
 
-  useEffect(() => { void refreshSummary(); }, [refreshSummary]);
+  const loadSession = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth", { cache: "no-store" });
+      if (!response.ok) { setSessionUser(null); return; }
+      const data = await response.json() as { user: SessionUser };
+      setSessionUser(data.user);
+      if (data.user.role === "staff" && data.user.territories.length === 1) {
+        const t = data.user.territories[0];
+        setScope({ region: "", province: t.province, district: t.district });
+      }
+    } catch {
+      setSessionUser(null);
+    }
+  }, []);
+
+  useEffect(() => { void loadSession(); }, [loadSession]);
+
+  useEffect(() => { if (sessionUser) void refreshSummary(); }, [refreshSummary, sessionUser]);
+
+  async function logout() {
+    try {
+      await fetch("/api/auth", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+    } catch { /* Çıkış ekranda yine de uygulanır. */ }
+    setSessionUser(null);
+    setSummary(new Map());
+    setScope(emptyScope);
+    setNav("search");
+  }
 
   useEffect(() => {
     if (!notice || notice.error) return;
@@ -167,7 +213,8 @@ export default function Directory() {
     if (savingStatuses.has(placeId)) return;
     setSavingStatuses((previous) => new Set(previous).add(placeId));
     try {
-      await saveFollow({ action: "status", placeId, status });
+      const label = knownPlaces.current.get(placeId);
+      await saveFollow({ action: "status", placeId, status, province: label?.province ?? "", district: label?.district ?? "", name: label?.name ?? "" });
       setSummary((previous) => {
         const next = new Map(previous);
         const entry = next.get(placeId) ?? { placeId, notes: 0, meetings: 0, status: null };
@@ -203,6 +250,10 @@ export default function Directory() {
   }
 
   function pickProvince(province: string) {
+    if (sessionUser && !isAdmin && !myTerritories.some((t) => t.province === province)) {
+      setNotice({ text: "Bu bölge size atanmamış.", error: true });
+      return;
+    }
     const selected = provinces.find(({ name }) => name === province);
     changeScope({ region: selected?.region || scope.region, province, district: "" });
     input.current?.focus({ preventScroll: true });
@@ -213,6 +264,12 @@ export default function Directory() {
     if (search.keyword.trim().length < 2) {
       input.current?.setCustomValidity("En az iki karakter içeren bir sektör veya anahtar kelime yazın.");
       input.current?.reportValidity();
+      return;
+    }
+    if (sessionUser && !isAdmin && !territoryAllows(myTerritories, search.province, search.district)) {
+      setRequest(search);
+      setNav("search");
+      setError("Bu il için yetkiniz yok. Sadece atandığınız il ve ilçelerde arama yapabilirsiniz.");
       return;
     }
     activeRequest.current?.abort();
@@ -238,7 +295,7 @@ export default function Directory() {
       if (!response.ok || !Array.isArray(payload.businesses)) throw new Error(payload.error || "İşletme araması tamamlanamadı.");
       const incoming = payload.businesses;
       if (controller.signal.aborted) return;
-      for (const { id, name, maps } of incoming) knownPlaces.current.set(id, { placeId: id, name, maps });
+      for (const { id, name, maps, province, district } of incoming) knownPlaces.current.set(id, { placeId: id, name, maps, province, district });
       setBusinesses((previous) => {
         const all = [...(pageToken ? previous : []), ...incoming];
         return [...new Map(all.map((business) => [business.id, business])).values()];
@@ -296,6 +353,11 @@ export default function Directory() {
   }
   const groups = [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b, "tr"));
 
+  if (sessionUser === undefined) {
+    return <div className="login-wrap"><div className="empty-state"><LoaderCircle className="spin" size={27} /><strong>Yükleniyor</strong></div></div>;
+  }
+  if (!sessionUser) return <LoginForm onSuccess={() => void loadSession()} />;
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">Aramaya geç</a>
@@ -312,6 +374,7 @@ export default function Directory() {
             <button type="button" className={nav === "regions" ? "active" : ""} onClick={() => focusSearch("regions")}><MapIcon size={18} /> Bölgelere göre</button>
             <button type="button" className={nav === "notes" ? "active" : ""} aria-current={nav === "notes" ? "page" : undefined} onClick={() => openFollowView("notes")}><NotebookPen size={18} /> Notlarım</button>
             <button type="button" className={nav === "meetings" ? "active" : ""} aria-current={nav === "meetings" ? "page" : undefined} onClick={() => openFollowView("meetings")}><CalendarDays size={18} /> Toplantılar</button>
+            {isAdmin && <button type="button" className={nav === "admin" ? "active" : ""} aria-current={nav === "admin" ? "page" : undefined} onClick={() => { setNav("admin"); setMenu(false); window.scrollTo(0, 0); }}><LayoutDashboard size={18} /> Yönetim Paneli</button>}
           </nav>
           <div className="side-divider" />
           <span className="nav-caption">COĞRAFİ BÖLGELER</span>
@@ -326,6 +389,12 @@ export default function Directory() {
           </div>
         </div>
         <div className="side-bottom">
+          <div className="side-user">
+            <strong>{sessionUser.displayName}</strong>
+            <small>@{sessionUser.username} · {isAdmin ? "Yönetici" : "Personel"}</small>
+            {myTerritories.length > 0 && <small>{myTerritories.map((t) => t.district ? `${t.province}/${t.district}` : t.province).join(", ")}</small>}
+          </div>
+          <button type="button" onClick={() => void logout()}><LogOut size={17} /> Çıkış Yap</button>
           <button type="button" onClick={() => { setInfo("source"); setMenu(false); }}><Database size={17} /> Veri kaynağı <ChevronRight className="tail-icon" size={14} /></button>
           <button type="button" onClick={() => { setInfo("privacy"); setMenu(false); }}><CircleHelp size={17} /> Kullanım ve gizlilik <ChevronRight className="tail-icon" size={14} /></button>
         </div>
@@ -336,15 +405,16 @@ export default function Directory() {
           <div className="breadcrumbs">
             <button type="button" className="icon-button menu-button" aria-label={menu ? "Menüyü kapat" : "Menüyü aç"} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={21} /> : <Menu size={21} />}</button>
             <LayoutGrid size={17} className="breadcrumb-icon" />
-            <span>Rehber</span><ChevronRight size={13} /><strong>{nav === "notes" ? "Notlarım" : nav === "meetings" ? "Toplantılar" : "İşletme ara"}</strong>
+            <span>Rehber</span><ChevronRight size={13} /><strong>{nav === "notes" ? "Notlarım" : nav === "meetings" ? "Toplantılar" : nav === "admin" ? "Yönetim Paneli" : "İşletme ara"}</strong>
           </div>
           {mode !== "checking" && <button type="button" className={`mode-tag ${mode}`} onClick={() => setInfo("source")}><i />{mode === "live" ? "Google Places araması" : "Google Haritalar"}</button>}
         </header>
 
         <main id="main" className="content">
           {followView && <FollowList key={followView} view={followView} revision={followRevision} knownPlaces={knownPlaces.current}
-            onEdit={setEditor} onChanged={followChanged} onSearch={() => focusSearch("search")} />}
-          <div hidden={Boolean(followView)}>
+            onEdit={setEditor} onChanged={followChanged} onSearch={() => focusSearch("search")} meId={sessionUser.id} isAdmin={isAdmin} />}
+          {nav === "admin" && isAdmin && <AdminPanel />}
+          <div hidden={Boolean(followView) || nav === "admin"}>
           <section className="hero" aria-labelledby="hero-title">
             <div className="hero-text">
               <div className="hero-kicker"><Compass size={15} /> TÜRKİYE İŞLETME REHBERİ</div>
@@ -356,6 +426,7 @@ export default function Directory() {
           </section>
 
           <section className="search-panel" aria-label="İşletme arama filtreleri">
+            {!isAdmin && myTerritories.length === 0 && <p className="search-error" role="alert">Size henüz bölge atanmadı. Yöneticinizle görüşün; bölge atanmadan arama yapamazsınız.</p>}
             <form className="search-form" onSubmit={submit}>
               <div className="form-field keyword-field">
                 <label htmlFor="keyword">Sektör veya anahtar kelime</label>
@@ -367,6 +438,7 @@ export default function Directory() {
                     placeholder="Örn. kafe, diş kliniği, oto servis" />
                 </div>
               </div>
+              {isAdmin && (
               <div className="form-field">
                 <label htmlFor="region">Bölge</label>
                 <div className="field-control select-control">
@@ -378,12 +450,15 @@ export default function Directory() {
                   <ChevronDown className="select-chevron" size={15} aria-hidden="true" />
                 </div>
               </div>
+              )}
               <FilterSelect id="province" label="İl" icon={<MapPin size={17} className="field-icon" aria-hidden="true" />}
-                value={scope.province} placeholder="Tüm iller" options={availableProvinces.map(({ name }) => name)}
+                value={scope.province} disabled={!isAdmin && myTerritories.length === 0}
+                placeholder={isAdmin ? "Tüm iller" : myTerritories.length ? "İl seçin" : "Bölge atanmadı"}
+                options={availableProvinces.map(({ name }) => name)}
                 onChange={(province) => changeScope({ ...scope, province, district: "" })} />
               <FilterSelect id="district" label="İlçe" icon={<Building2 size={17} className="field-icon" aria-hidden="true" />}
                 value={scope.district} placeholder={scope.province ? "Tüm ilçeler" : "Önce il seçin"}
-                options={[...(currentProvince?.districts ?? [])].sort((a, b) => a.localeCompare(b, "tr"))}
+                options={availableDistricts}
                 disabled={!currentProvince} onChange={(district) => changeScope({ ...scope, district })} />
               <button type="submit" className="primary-button submit" disabled={busy}>{buttonBusy ? <LoaderCircle size={18} className="spin" /> : <Search size={18} />} İşletme ara</button>
             </form>
@@ -446,7 +521,7 @@ export default function Directory() {
                               ? <a href={business.website} target="_blank" rel="noreferrer"><Globe2 size={14} /> {domain(business.website)}</a>
                               : <span className="missing">Belirtilmemiş</span>}</td>
                             <td className="rating-cell">{business.rating !== undefined ? <span><Star size={15} /> {ratingNumber.format(business.rating)}</span> : <span className="missing">—</span>}</td>
-                            <td className="action-cell"><BusinessActions place={{ placeId: business.id, name: business.name, maps: business.maps }}
+                            <td className="action-cell"><BusinessActions place={{ placeId: business.id, name: business.name, maps: business.maps, province: business.province, district: business.district }}
                               summary={summary.get(business.id)} pending={savingStatuses.has(business.id)} onStatus={changeStatus} onEdit={setEditor} /></td>
                             <td className="open-cell"><button type="button" className="icon-button" aria-label={`${business.name} detayları`} onClick={() => setDetail(business)}><ArrowUpRight size={17} /></button></td>
                           </tr>

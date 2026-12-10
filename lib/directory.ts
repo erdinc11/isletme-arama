@@ -55,3 +55,10 @@ export function mapsEmbed(search: Search) {
   const params = new URLSearchParams({ q: searchText(search), hl: "tr", gl: "TR", output: "embed" });
   return `https://maps.google.com/maps?${params}`;
 }
+
+export type Territory = { province: string; district: string };
+
+export function territoryAllows(list: Territory[], province: string, district: string) {
+  if (!province) return false;
+  return list.some((t) => t.province === province && (t.district === "" || t.district === district));
+}

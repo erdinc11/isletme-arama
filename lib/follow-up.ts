@@ -1,14 +1,14 @@
 export type FollowStatus = "rejected" | "callback";
 export type FollowView = "notes" | "meetings";
 export type FollowSummary = { placeId: string; status: FollowStatus | null; notes: number; meetings: number };
-export type PlaceLabel = { placeId: string; name?: string; maps?: string };
-export type FollowNote = PlaceLabel & { id: string; body: string; createdAt: string };
-export type FollowMeeting = PlaceLabel & { id: string; date: string; time: string };
+export type PlaceLabel = { placeId: string; name?: string; maps?: string; province?: string; district?: string };
+export type FollowNote = PlaceLabel & { id: string; body: string; createdAt: string; username?: string; ownerId?: string };
+export type FollowMeeting = PlaceLabel & { id: string; date: string; time: string; username?: string; ownerId?: string };
 
 export type FollowMutation =
-  | { action: "status"; placeId: string; status: FollowStatus | null }
-  | { action: "note"; id: string; placeId: string; body: string }
-  | { action: "meeting"; id: string; placeId: string; date: string; time: string }
+  | { action: "status"; placeId: string; status: FollowStatus | null; province: string; district: string; name: string }
+  | { action: "note"; id: string; placeId: string; body: string; province: string; district: string; name: string }
+  | { action: "meeting"; id: string; placeId: string; date: string; time: string; province: string; district: string; name: string }
   | { action: "delete-note" | "delete-meeting"; id: string };
 
 export const dateInTurkey = (value = new Date()) => new Intl.DateTimeFormat("sv-SE", {
