@@ -643,3 +643,5 @@ html { scrollbar-gutter:stable; }
 .admin-table-wrap { width:100%; overflow-x:auto; scrollbar-gutter:stable; }
 .content { max-width:1280px; }
 .admin-panel { align-content:start; min-height:0; }
+.admin-panel { grid-template-columns:minmax(0,1fr); }
+.admin-panel > * { min-width:0; }
