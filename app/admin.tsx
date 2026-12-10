@@ -189,7 +189,7 @@ export default function AdminPanel() {
             {provinces.map((p) => <option key={p.name}>{p.name}</option>)}
           </select><ChevronDown size={15} className="select-chevron" /></label>
         </div>
-        <div className="results-card"><table className="business-table admin-table">
+        <div className="results-card admin-table-wrap"><table className="business-table admin-table">
           <thead><tr><th>#</th><th>Personel</th><th>Bölge</th><th>Not</th><th>Toplantı</th><th>Reddedildi</th><th>Tekrar Ara</th><th>Aktivite</th><th>Son giriş</th><th>Son not</th></tr></thead>
           <tbody>{ranking.map((u, i) => (
             <tr key={u.id} className={selectedId === u.id ? "is-selected" : undefined}>
@@ -244,7 +244,7 @@ export default function AdminPanel() {
       {tab === "personel" && (<>
       <div className="admin-section">
         <h3>Personel Listesi</h3>
-        <div className="results-card"><table className="business-table admin-table">
+        <div className="results-card admin-table-wrap"><table className="business-table admin-table">
           <thead><tr><th>Personel</th><th>Kullanıcı adı</th><th>Rol</th><th>Bölgeler</th><th>Durum</th><th>Son giriş</th><th>Not</th><th>Toplantı</th><th>İşlemler</th></tr></thead>
           <tbody>{data.users.map((u) => (
             <tr key={u.id}>

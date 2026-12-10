@@ -623,3 +623,6 @@ html { scroll-padding-top:118px; }
   .admin-tabs { top:52px; }
   .admin-tabs button { flex:1 1 30%; padding:0 10px; }
 }
+.admin-card { grid-template-columns:1fr; justify-items:start; }
+.admin-table-wrap { overflow-x:auto; }
+@media (min-width:801px) { .admin-table-wrap .admin-table { min-width:820px; } }
