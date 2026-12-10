@@ -696,3 +696,53 @@ body { overflow-y:scroll; }
 .login-card { gap:18px; padding:34px; }
 .content { padding-bottom:36px; }
 .search-panel { padding:26px 28px; }
+
+/* Her ekran nefes alsin */
+.content { padding-top:44px; }
+.main-nav, .region-nav { gap:8px; margin-top:18px; }
+.main-nav button, .region-nav button, .side-bottom button { min-height:46px; padding:0 14px; gap:12px; }
+.region-nav { gap:6px; }
+.region-nav button { min-height:44px; }
+.side-divider { margin:30px 8px; }
+.side-bottom { display:grid; gap:8px; padding-top:20px; }
+.hero { min-height:360px; }
+.hero-text { padding:38px clamp(32px,3.5vw,56px); }
+.hero h1 { margin-top:18px; }
+.hero p { margin-top:20px; }
+.coverage { gap:12px; margin-top:30px; }
+.coverage > span { padding:9px 13px; }
+.search-panel { padding:30px 34px; }
+.search-form { gap:16px; }
+.form-field label { margin-bottom:10px; }
+.shortcuts { gap:10px; margin-top:22px; }
+.shortcuts > button { min-height:38px; padding:0 14px; }
+.results { margin-top:28px; }
+.results-heading { margin-bottom:18px; }
+.results-card .business-table td { padding:16px 14px; }
+.results-card .business-table thead th { padding:16px 14px; }
+.group-row th { padding:14px 18px; }
+.result-footer { gap:14px; margin-top:20px; }
+.google-attribution { gap:12px; padding:14px 18px; }
+.maps-preview-help { padding:16px 18px; }
+.empty-state { padding:44px 28px; }
+.empty-state strong { margin-top:12px; font-size:1.08rem; }
+.empty-state p { margin-top:10px; }
+.dialog-inner { padding:30px; }
+.dialog p { margin-top:18px; }
+.detail-list { gap:14px; margin:20px 0; }
+.detail-list > div { grid-template-columns:140px minmax(0,1fr); gap:14px; padding:14px 0; }
+.detail-map { margin-bottom:16px; }
+.follow-heading { gap:16px; margin-bottom:20px; }
+.follow-form { margin-top:22px; }
+.follow-field :is(input,textarea,select) { padding:13px 14px; }
+.follow-form-actions { gap:12px; margin-top:24px; }
+.notes-list { gap:20px; }
+.saved-note { gap:14px; min-height:160px; padding:20px; }
+.note-header { gap:14px; }
+.note-header time { padding:6px 10px; }
+.saved-note .subtle-button { min-height:38px; padding:0 12px; }
+.follow-pagination { gap:12px; margin-top:20px; }
+.meeting-table th { padding:16px; }
+.meeting-table td { padding:16px; }
+.meeting-row-actions { gap:10px; }
+.meeting-row-actions button { min-height:40px; padding:0 14px; }
