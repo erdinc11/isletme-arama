@@ -669,3 +669,4 @@ body { overflow-y:scroll; }
 .admin-activity strong { font-variant-numeric:tabular-nums; }
 .admin-filters .field-control select { padding-left:12px; }
 .admin-form-grid label { align-content:start; }
+.admin-detail-btn { justify-content:flex-start; padding-left:2px; padding-right:2px; }
