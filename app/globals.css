@@ -670,3 +670,29 @@ body { overflow-y:scroll; }
 .admin-filters .field-control select { padding-left:12px; }
 .admin-form-grid label { align-content:start; }
 .admin-detail-btn { justify-content:flex-start; padding-left:2px; padding-right:2px; }
+
+/* Nefes alan duzen: bol bosluk */
+.admin-panel { gap:28px; }
+.admin-section { gap:16px; }
+.admin-section-head { gap:16px; }
+.admin-head { gap:16px; }
+.admin-cards { gap:16px; }
+.admin-card { padding:20px; }
+.admin-create { padding:22px; }
+.admin-detail { padding:22px; }
+.admin-detail h4 { margin-top:22px; }
+.admin-meta { padding:14px 16px; }
+.admin-edit-terr { padding:18px; }
+.admin-form-grid { gap:16px; }
+.admin-row { gap:12px; }
+.admin-filters { gap:12px; margin-bottom:8px; }
+.admin-actions { gap:10px; }
+.admin-record { padding:16px 18px; gap:6px; }
+.admin-record-line { padding:14px 18px; }
+.admin-empty { padding:44px 24px; }
+.admin-tabs { gap:10px; padding:12px 0 16px; }
+.results-card .admin-table td { padding:14px; }
+.results-card .admin-table thead th { padding:16px 14px; }
+.login-card { gap:18px; padding:34px; }
+.content { padding-bottom:36px; }
+.search-panel { padding:26px 28px; }
