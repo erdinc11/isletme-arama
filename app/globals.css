@@ -648,3 +648,14 @@ html { scrollbar-gutter:stable; }
 html { overflow-y:scroll; }
 body { overflow-y:scroll; }
 .content { align-self:center; width:100%; margin-inline:0; }
+
+/* Fine-tune tur 1: admin tablolari kendi genisliginde */
+.results-card .admin-table thead th { width:auto !important; display:table-cell; }
+.admin-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; min-width:252px; }
+.admin-actions button { width:100%; min-height:40px; padding:0 10px; white-space:nowrap; }
+.admin-inline { grid-column:1 / -1; }
+.admin-form-grid { align-items:start; }
+.admin-form-grid input, .admin-form-grid select { height:44px; }
+.admin-table tbody tr { transition:background-color .15s ease; }
+.admin-table tbody tr:hover td { background:#1b261e; }
+.admin-table td { vertical-align:middle; }
