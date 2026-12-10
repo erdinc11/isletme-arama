@@ -195,10 +195,10 @@ export default function AdminPanel() {
             <tr key={u.id} className={selectedId === u.id ? "is-selected" : undefined}>
               <td>{i + 1}</td>
               <td><button type="button" className="subtle-button admin-detail-btn" onClick={() => { setSelectedId(u.id); selectTab("personel"); }}>{u.displayName}</button><small>@{u.username}</small></td>
-              <td>{u.territories.map(bolgeText).join(", ") || "—"}</td>
+              <td className="admin-region-cell">{u.territories.map(bolgeText).join(", ") || "—"}</td>
               <td>{u.notes}</td><td>{u.meetings}</td><td>{u.rejected}</td><td>{u.callback}</td>
-              <td><span className="admin-bar" role="img" aria-label={`Aktivite puanı ${u.activity}`}><i style={{ width: `${Math.round((u.activity / maxActivity) * 100)}%` }} /></span><small>{u.activity}</small></td>
-              <td>{fmt(u.lastLoginAt)}</td><td>{fmt(u.lastNoteAt)}</td>
+              <td><span className="admin-activity"><span className="admin-bar" role="img" aria-label={`Aktivite puanı ${u.activity}`}><i style={{ width: `${Math.round((u.activity / maxActivity) * 100)}%` }} /></span><strong>{u.activity}</strong></span></td>
+              <td className="admin-date-cell">{fmt(u.lastLoginAt)}</td><td className="admin-date-cell">{fmt(u.lastNoteAt)}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -250,9 +250,9 @@ export default function AdminPanel() {
             <tr key={u.id}>
               <td><strong>{u.displayName}</strong></td><td>@{u.username}</td>
               <td>{u.role === "admin" ? "Yönetici" : "Personel"}</td>
-              <td>{u.territories.map(bolgeText).join(", ") || "—"}</td>
+              <td className="admin-region-cell">{u.territories.map(bolgeText).join(", ") || "—"}</td>
               <td><span className={`admin-badge ${u.active ? "is-upcoming" : ""}`}>{u.active ? "Aktif" : "Pasif"}</span></td>
-              <td>{fmt(u.lastLoginAt)}</td><td>{u.notes}</td><td>{u.meetings}</td>
+              <td className="admin-date-cell">{fmt(u.lastLoginAt)}</td><td>{u.notes}</td><td>{u.meetings}</td>
               <td><div className="admin-actions">
                 <button type="button" className="outline-button" onClick={() => setSelectedId(u.id)}>Detay</button>
                 <button type="button" className="outline-button" disabled={busy} onClick={() => void act({ action: "set-active", userId: u.id, active: !u.active }, !u.active ? "Hesap aktif edildi." : "Hesap pasif edildi.")}>{u.active ? "Pasif Yap" : "Aktif Yap"}</button>

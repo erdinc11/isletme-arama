@@ -659,3 +659,13 @@ body { overflow-y:scroll; }
 .admin-table tbody tr { transition:background-color .15s ease; }
 .admin-table tbody tr:hover td { background:#1b261e; }
 .admin-table td { vertical-align:middle; }
+
+/* Fine-tune tur 2 */
+.results-card .admin-table thead th { display:table-cell !important; }
+.admin-table td { white-space:nowrap; }
+.admin-table td.admin-region-cell { white-space:normal; min-width:190px; }
+.admin-table td:has(.admin-actions) { white-space:normal; }
+.admin-activity { display:flex; align-items:center; gap:8px; }
+.admin-activity strong { font-variant-numeric:tabular-nums; }
+.admin-filters .field-control select { padding-left:12px; }
+.admin-form-grid label { align-content:start; }
