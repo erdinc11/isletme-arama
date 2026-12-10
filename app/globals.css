@@ -746,3 +746,21 @@ body { overflow-y:scroll; }
 .meeting-table td { padding:16px; }
 .meeting-row-actions { gap:10px; }
 .meeting-row-actions button { min-height:40px; padding:0 14px; }
+
+/* Denetim turu 2: sonuc tablosu + formlar */
+.results-card .business-table thead th:nth-child(1) { width:17% !important; }
+.results-card .business-table thead th:nth-child(2) { width:19% !important; }
+.results-card .business-table thead th:nth-child(3) { width:14% !important; }
+.results-card .business-table thead th:nth-child(4) { width:13% !important; }
+.results-card .business-table thead th:nth-child(5) { width:6% !important; }
+.results-card .business-table thead th:nth-child(6) { width:27% !important; }
+.results-card .business-table thead th:nth-child(7) { width:4% !important; }
+.results-card .business-table .phone-cell { white-space:nowrap; }
+.results-card .business-table .website-cell { white-space:nowrap; }
+.results-card .business-table .website-cell a { display:block; overflow:hidden; text-overflow:ellipsis; }
+.follow-action { min-height:40px; padding:0 12px; }
+.business-actions { gap:10px; }
+.follow-form-actions button { min-height:44px; padding:0 18px; }
+.follow-field textarea { min-height:130px; }
+.saved-note .subtle-button { min-height:42px; padding:0 14px; }
+.region-nav button span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
