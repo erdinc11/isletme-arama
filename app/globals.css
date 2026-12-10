@@ -647,3 +647,4 @@ html { scrollbar-gutter:stable; }
 .admin-panel > * { min-width:0; }
 html { overflow-y:scroll; }
 body { overflow-y:scroll; }
+.content { align-self:center; width:100%; margin-inline:0; }
