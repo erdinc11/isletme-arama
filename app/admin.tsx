@@ -83,6 +83,10 @@ export default function AdminPanel() {
   const [editTerr, setEditTerr] = useState<Territory[]>([]);
   const [resetFor, setResetFor] = useState<string>();
   const [resetPw, setResetPw] = useState("");
+  const [tab, setTab] = useState<"ozet" | "personel" | "notlar" | "toplantilar" | "durumlar">("ozet");
+  const [statusUser, setStatusUser] = useState("");
+  const [statusProvince, setStatusProvince] = useState("");
+  const [statusKind, setStatusKind] = useState("");
 
   const load = useCallback(async () => {
     setError("");
@@ -126,6 +130,12 @@ export default function AdminPanel() {
     (!meetUser || m.ownerId === meetUser) && (!meetProvince || m.province === meetProvince),
   ), [data, meetUser, meetProvince]);
 
+  const filteredStatuses = useMemo(() => (data?.statuses ?? []).filter((s) =>
+    (!statusUser || s.ownerId === statusUser) &&
+    (!statusProvince || s.province === statusProvince) &&
+    (!statusKind || s.status === statusKind),
+  ), [data, statusUser, statusProvince, statusKind]);
+
   const selected = data?.users.find((u) => u.id === selectedId);
   const today = dateInTurkey();
 
@@ -142,6 +152,13 @@ export default function AdminPanel() {
       {error && <p className="search-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">{notice}</p>}
 
+      <nav className="admin-tabs" aria-label="Yönetim sekmeleri">
+        {([["ozet", "Genel Bakış"], ["personel", "Personeller"], ["notlar", "Notlar"], ["toplantilar", "Toplantılar"], ["durumlar", "Satış Durumları"]] as const).map(([key, label]) => (
+          <button key={key} type="button" className={tab === key ? "is-active" : ""} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </nav>
+
+      {tab === "ozet" && (<>
       <div className="admin-cards">
         <div className="admin-card"><strong>{data.totals.users}</strong><span>Toplam kullanıcı</span></div>
         <div className="admin-card"><strong>{data.totals.activeUsers}</strong><span>Aktif kullanıcı</span></div>
@@ -162,7 +179,7 @@ export default function AdminPanel() {
           <tbody>{ranking.map((u, i) => (
             <tr key={u.id} className={selectedId === u.id ? "is-selected" : undefined}>
               <td>{i + 1}</td>
-              <td><strong>{u.displayName}</strong><small>@{u.username}</small></td>
+              <td><button type="button" className="subtle-button admin-detail-btn" onClick={() => { setSelectedId(u.id); setTab("personel"); }}>{u.displayName}</button><small>@{u.username}</small></td>
               <td>{u.territories.map(bolgeText).join(", ") || "—"}</td>
               <td>{u.notes}</td><td>{u.meetings}</td><td>{u.rejected}</td><td>{u.callback}</td>
               <td>{fmt(u.lastLoginAt)}</td><td>{fmt(u.lastNoteAt)}</td>
@@ -171,8 +188,9 @@ export default function AdminPanel() {
         </table></div>
         {ranking.length === 0 && <p className="admin-empty">Bu filtreye uygun personel yok.</p>}
       </div>
+      </>)}
 
-      {selected && (
+      {tab === "personel" && selected && (
         <div className="admin-section admin-detail">
           <div className="admin-section-head"><h3>{selected.displayName} <small>(@{selected.username}) — Detay</small></h3>
             <button type="button" className="subtle-button" onClick={() => setSelectedId("")}><X size={15} /> Kapat</button></div>
@@ -207,6 +225,7 @@ export default function AdminPanel() {
         </div>
       )}
 
+      {tab === "personel" && (<>
       <div className="admin-section">
         <h3>Personel Listesi</h3>
         <div className="results-card"><table className="business-table admin-table">
@@ -264,7 +283,9 @@ export default function AdminPanel() {
         <TerritoryPicker value={form.territories} onChange={(territories) => setForm({ ...form, territories })} />
         <button type="submit" className="primary-button" disabled={busy}>{busy ? <LoaderCircle size={17} className="spin" /> : <Plus size={17} />} Kullanıcıyı Ekle</button>
       </form>
+      </>)}
 
+      {tab === "notlar" && (<>
       <div className="admin-section">
         <div className="admin-section-head"><h3>Tüm Notlar (içerikleriyle)</h3></div>
         <div className="admin-row admin-filters">
@@ -287,6 +308,9 @@ export default function AdminPanel() {
         ))}
       </div>
 
+      </>)}
+
+      {tab === "toplantilar" && (<>
       <div className="admin-section">
         <div className="admin-section-head"><h3>Tüm Toplantılar</h3></div>
         <div className="admin-row admin-filters">
@@ -307,6 +331,35 @@ export default function AdminPanel() {
           </p>
         ))}
       </div>
+      </>)}
+
+      {tab === "durumlar" && (
+      <div className="admin-section">
+        <div className="admin-section-head"><h3>Satış Durumları</h3></div>
+        <div className="admin-row admin-filters">
+          <label className="field-control select-control"><select aria-label="Duruma göre personel" value={statusUser} onChange={(e) => setStatusUser(e.target.value)}>
+            <option value="">Tüm personel</option>
+            {data.users.map((u) => <option key={u.id} value={u.id}>{u.displayName} (@{u.username})</option>)}
+          </select><ChevronDown size={15} className="select-chevron" /></label>
+          <label className="field-control select-control"><select aria-label="Duruma göre il" value={statusProvince} onChange={(e) => setStatusProvince(e.target.value)}>
+            <option value="">Tüm iller</option>
+            {provinces.map((p) => <option key={p.name}>{p.name}</option>)}
+          </select><ChevronDown size={15} className="select-chevron" /></label>
+          <label className="field-control select-control"><select aria-label="Durum türü" value={statusKind} onChange={(e) => setStatusKind(e.target.value)}>
+            <option value="">Tüm durumlar</option>
+            <option value="rejected">Reddedildi</option>
+            <option value="callback">Tekrar Aranacak</option>
+          </select><ChevronDown size={15} className="select-chevron" /></label>
+        </div>
+        {filteredStatuses.length === 0 ? <p className="admin-empty">Durum kaydı bulunamadı.</p> : filteredStatuses.map((s) => (
+          <p key={s.placeId + s.ownerId + s.status} className="admin-record-line">
+            <strong>{s.name || "İşletme kaydı"}</strong> — {[s.district, s.province].filter(Boolean).join(", ")} ·
+            <span>@{s.username || "eski kayıt"}</span>
+            <span className={`admin-badge ${s.status === "callback" ? "is-upcoming" : ""}`}>{s.status === "rejected" ? "Reddedildi" : "Tekrar Aranacak"}</span>
+          </p>
+        ))}
+      </div>
+      )}
     </section>
   );
 }

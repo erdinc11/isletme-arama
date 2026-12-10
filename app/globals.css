@@ -589,3 +589,8 @@ button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline
 .admin-edit-terr { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px 14px; display:grid; gap:10px; }
 .admin-filters { margin-bottom:4px; }
 @media (max-width:800px) { .admin-cards { grid-template-columns:1fr 1fr; } }
+.admin-tabs { display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:12px; }
+.admin-tabs button { min-height:40px; padding:0 18px; border-radius:999px; border:1px solid var(--border); background:var(--panel); color:var(--light-muted); font-weight:650; cursor:pointer; }
+.admin-tabs button:hover { color:var(--text); border-color:#43584a; }
+.admin-tabs button.is-active { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.admin-detail-btn { min-height:32px; padding:0 10px; }
