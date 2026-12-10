@@ -645,3 +645,5 @@ html { scrollbar-gutter:stable; }
 .admin-panel { align-content:start; min-height:0; }
 .admin-panel { grid-template-columns:minmax(0,1fr); }
 .admin-panel > * { min-width:0; }
+html { overflow-y:scroll; }
+body { overflow-y:scroll; }
